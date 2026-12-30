@@ -1,18 +1,24 @@
+import express from 'express';
 import { createServer } from 'node:http';
+import { healthRouter } from './modules/health/router.js';
+import { handleError } from './middleware/error.js';
 
 export function createApp(isDatabaseReady: () => boolean) {
-  return createServer((req, res) => {
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    if (req.url !== '/api/health') {
-      res.writeHead(404).end(JSON.stringify({ error: 'Not found' }));
-      return;
-    }
-    if (req.method !== 'GET') {
-      res.writeHead(405, { Allow: 'GET' }).end(JSON.stringify({ error: 'Method not allowed' }));
-      return;
-    }
-    const ready = isDatabaseReady();
-    res.writeHead(ready ? 200 : 503).end(JSON.stringify({ ready }));
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
   });
+
+  app.use(express.json({ limit: '100kb' }));
+  app.use('/api', healthRouter(isDatabaseReady));
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  app.use(handleError);
+  return createServer(app);
 }

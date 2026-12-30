@@ -1,0 +1,63 @@
+import { mount, flushPromises } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { createMemoryHistory } from 'vue-router';
+import { it, expect, vi, beforeEach, afterEach } from 'vitest';
+import App from '../../src/App.vue';
+import { makeRouter } from '../../src/router';
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ready: true })));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function renderApp() {
+  const router = makeRouter(createMemoryHistory());
+  await router.push('/ui');
+  const wrapper = mount(App, { global: { plugins: [router, createPinia()] } });
+  await flushPromises();
+
+  const click = async (name: string) => {
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === name)!
+      .trigger('click');
+
+    await flushPromises();
+  };
+
+  return { wrapper, click, router };
+}
+
+it('it should display the selected page and reserve the gallery for its own route', async () => {
+  const { router, wrapper } = await renderApp();
+  const links = wrapper
+    .findAll('nav a')
+    .map((link) => [link.text(), link.attributes('href')!] as const);
+  expect(links[7]?.[0]).toBe('Sezony');
+  for (const [title, path] of links) {
+    await router.push(path);
+    await flushPromises();
+    expect(wrapper.get('h1').text()).toBe(title);
+    expect(wrapper.get('main').text()).not.toContain('Kolory i typografia');
+    expect(wrapper.get('nav a.router-link-active').text()).toBe(title);
+  }
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.get('main a[href="/ranking"]').text()).toContain('Gracze');
+  wrapper.unmount();
+});
+
+it('it should redirect player previews away from streamer pages', async () => {
+  const { router, wrapper, click } = await renderApp();
+  await router.push('/gracze');
+  await flushPromises();
+  await click('Widok gracza');
+  await router.push('/sezony');
+  await flushPromises();
+  expect(router.currentRoute.value.path).toBe('/');
+  expect(wrapper.findAll('nav a')).toHaveLength(7);
+  wrapper.unmount();
+});

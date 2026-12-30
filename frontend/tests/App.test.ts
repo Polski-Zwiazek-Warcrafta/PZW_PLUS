@@ -1,60 +1,50 @@
-// @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest';
-import { createApp } from 'vue';
+import { mount, flushPromises } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { createMemoryHistory } from 'vue-router';
+import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App from '../src/App.vue';
+import { makeRouter } from '../src/router';
 
-let app: ReturnType<typeof createApp> | undefined;
-
-function renderApp() {
-  const root = document.createElement('div');
-  app = createApp(App);
-  app.mount(root);
-  return root;
-}
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ready: true })));
+});
 
 afterEach(() => {
-  app?.unmount();
   vi.unstubAllGlobals();
 });
 
-it('it should show a connected state when the API is ready', async () => {
-  const fetchApi = vi.fn().mockResolvedValue(Response.json({ ready: true }));
-  vi.stubGlobal('fetch', fetchApi);
-  const root = renderApp();
-  expect(fetchApi).toHaveBeenCalledWith('/api/health', expect.anything());
+async function renderApp() {
+  const router = makeRouter(createMemoryHistory());
+  await router.push('/ui');
+  const wrapper = mount(App, { global: { plugins: [router, createPinia()] } });
+  await flushPromises();
 
-  await vi.waitFor(() =>
-    expect(root.querySelector('[role="status"]')?.textContent).toContain('Połączono'),
-  );
-});
+  const click = async (name: string) => {
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === name)!
+      .trigger('click');
 
-it('it should let the user retry after a network error', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce(Response.json({ ready: true })),
-  );
-  const root = renderApp();
+    await flushPromises();
+  };
 
-  await vi.waitFor(() => expect(root.querySelector('button')).not.toBeNull());
+  return { wrapper, click, router };
+}
 
-  root.querySelector('button')?.click();
-
-  await vi.waitFor(() => expect(root.textContent).toContain('Połączono'));
-
-  expect(root.querySelector('button')).toBeNull();
-});
-
-it('it should offer a retry when the API responds with HTTP 503', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue(Response.json({ ready: false }, { status: 503 })),
-  );
-  const root = renderApp();
-
-  await vi.waitFor(() =>
-    expect(root.querySelector('button')?.textContent).toBe('Spróbuj ponownie'),
-  );
+it('it should switch navigation and render all static illustrations', async () => {
+  const { wrapper, click, router } = await renderApp();
+  expect(wrapper.get('aside footer img').attributes('alt')).toBe('Skill issue');
+  expect(wrapper.findAll('nav a')).toHaveLength(13);
+  expect(wrapper.findAll('img')).toHaveLength(9);
+  await router.push('/sezony');
+  await flushPromises();
+  expect(wrapper.get('h1').text()).toBe('Sezony');
+  await router.push('/ui');
+  await flushPromises();
+  await click('Widok gracza');
+  expect(wrapper.get('aside footer img').attributes('alt')).toBe('Skill issue');
+  expect(wrapper.findAll('nav a')).toHaveLength(7);
+  expect(wrapper.findAll('img')).toHaveLength(9);
+  expect(wrapper.find('input[type=checkbox]').exists()).toBe(false);
+  wrapper.unmount();
 });

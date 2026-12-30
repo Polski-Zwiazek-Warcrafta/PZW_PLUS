@@ -1,0 +1,50 @@
+import { createRouter, createWebHistory, type RouterHistory } from 'vue-router';
+import HomePage from '../pages/HomePage.vue';
+import { usePreview } from '../stores/preview';
+export const playerLinks = [
+  'Ranking',
+  'Lobby',
+  'Statystyki',
+  'Tier Lista',
+  'Finały',
+  'Historia',
+  'Zasady',
+];
+export const adminLinks = ['Sezony', 'Gracze', 'Mecze', 'Mapy', 'Integracje', 'Ustawienia'];
+const pages = {
+  Ranking: () => import('../pages/RankingPage.vue'),
+  Historia: () => import('../pages/RankingPage.vue'),
+  Statystyki: () => import('../pages/StatsPage.vue'),
+  Lobby: () => import('../pages/LobbyPage.vue'),
+  'Tier Lista': () => import('../pages/TierPage.vue'),
+  Finały: () => import('../pages/FinalsPage.vue'),
+  Zasady: () => import('../pages/RulesPage.vue'),
+  Sezony: () => import('../pages/SeasonsPage.vue'),
+  Gracze: () => import('../pages/PlayersPage.vue'),
+  Mecze: () => import('../pages/MatchesPage.vue'),
+  Mapy: () => import('../pages/MapsPage.vue'),
+  Integracje: () => import('../pages/IntegrationsPage.vue'),
+  Ustawienia: () => import('../pages/SettingsPage.vue'),
+};
+
+export function makeRouter(history: RouterHistory = createWebHistory()) {
+  const router = createRouter({
+    history,
+    routes: [
+      { path: '/', component: HomePage },
+      { path: '/ui', component: () => import('../pages/GalleryPage.vue') },
+      ...[...playerLinks, ...adminLinks].map((name) => ({
+        name,
+        path: '/' + name.toLowerCase().replace(' ', '-').replace('ł', 'l'),
+        meta: { admin: adminLinks.includes(name) },
+        props: name === 'Historia' ? { archive: true } : false,
+        component: pages[name as keyof typeof pages],
+      })),
+      { path: '/:pathMatch(.*)*', redirect: '/' },
+    ],
+  });
+
+  router.beforeEach((to) => (to.meta.admin && !usePreview().streamer ? '/' : true));
+
+  return router;
+}

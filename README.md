@@ -1,0 +1,33 @@
+# PZW+
+
+Monorepo npm workspaces. Frontend używa Vue 3, Vite i TypeScript. Backend korzysta z Node.js, TypeScript i Mongoose. Obie aplikacje mają testy Vitest.
+
+## Uruchomienie lokalne
+
+W katalogu głównym wybierz Node przez `nvm use 24.22.3`. Przy pierwszej instalacji zależności wykonaj `npm ci`. Jeżeli plik `.env` jeszcze nie istnieje, utwórz go według `.env.example`. Nie zastępuj istniejącego pliku.
+
+- `DB_SERV` — host MongoDB bez protokołu, opcjonalnie z portem.
+- `DB_NAME` — baza danych używana również do uwierzytelniania.
+- `DB_USER` i `DB_PASS` — dane dostępu do MongoDB.
+- `PORT` — opcjonalny port API, domyślnie 3000.
+
+`npm run dev` uruchamia obie aplikacje. Otwórz [lokalny frontend](http://127.0.0.1:5173). Vite przekazuje żądania `/api` do backendu. Zatrzymaj serwery przez Ctrl+C. Po zmianie pliku `.env` uruchom je ponownie.
+
+`GET /api/health` zwraca HTTP 200 po połączeniu z bazą lub 503, kiedy baza nie jest gotowa. Ekran startowy służy do sprawdzania połączenia. Zakres dalszych prac opisuje [todo.md](todo.md).
+
+## Kontrola projektu
+
+| Polecenie              | Działanie                               |
+| ---------------------- | --------------------------------------- |
+| `npm run check`        | Typy, testy i kompilacja obu aplikacji  |
+| `npm test`             | Vitest bez połączenia z bazą            |
+| `npm test -w frontend` | Testy komponentów Vue                   |
+| `npm test -w backend`  | Testy HTTP i konfiguracji               |
+| `npm run build`        | Pliki produkcyjne w obu katalogach dist |
+| `npm start -w backend` | Uruchomienie skompilowanego API         |
+
+Testy piszemy po angielsku. Tytuł każdego testu zaczyna się od `it should`.
+
+## Formatowanie
+
+Polecenie **npm run format** formatuje całe monorepo. **npm run format:check** sprawdza format bez zapisu. Używamy średników, szerokości 100 znaków, jednej pustej linii między funkcjami i znaku nowej linii na końcu pliku.

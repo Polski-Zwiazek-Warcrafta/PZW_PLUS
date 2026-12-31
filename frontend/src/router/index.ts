@@ -1,4 +1,9 @@
-import { createRouter, createWebHistory, type RouterHistory } from 'vue-router';
+import {
+  createRouter,
+  createWebHistory,
+  type RouteLocationNormalized,
+  type RouterHistory,
+} from 'vue-router';
 import HomePage from '../pages/HomePage.vue';
 import { useAuth } from '../stores/auth';
 export const playerLinks = [
@@ -28,6 +33,15 @@ const pages = {
   Ustawienia: () => import('../pages/SettingsPage.vue'),
 };
 
+function pageProps(name: string) {
+  if (name === 'Historia') return { archive: true };
+  if (name !== 'Mecze') return false;
+  return ({ query }: RouteLocationNormalized) => {
+    const number = Number(query.mecz);
+    return Number.isInteger(number) && number > 0 ? { number } : {};
+  };
+}
+
 export function makeRouter(history: RouterHistory = createWebHistory()) {
   const router = createRouter({
     history,
@@ -38,7 +52,7 @@ export function makeRouter(history: RouterHistory = createWebHistory()) {
         name,
         path: '/' + name.toLowerCase().replace(' ', '-').replace('ł', 'l'),
         meta: { admin: adminLinks.includes(name) },
-        props: name === 'Historia' ? { archive: true } : false,
+        props: pageProps(name),
         component: pages[name as keyof typeof pages],
       })),
       { path: '/:pathMatch(.*)*', redirect: '/' },

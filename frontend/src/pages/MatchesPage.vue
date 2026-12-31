@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import {
   publicMatchListSchema,
   type MatchList,
@@ -14,6 +14,8 @@ import ConfirmDialog from '../components/shared/ConfirmDialog.vue';
 import PageHead from '../components/shared/PageHead.vue';
 import ResultDialog from '../components/shared/ResultDialog.vue';
 
+// The number of a match opened from another page.
+const props = defineProps<{ number?: number }>();
 const auth = useAuth();
 type Match = MatchList['matches'][number] | PublicMatchList['matches'][number];
 const data = ref<MatchList | PublicMatchList>();
@@ -22,6 +24,8 @@ const busy = ref(false);
 const error = ref('');
 const search = ref('');
 const selected = ref('');
+const list = ref<HTMLElement>();
+const details = ref<HTMLElement>();
 const winner = ref<Side>();
 const undoing = ref(false);
 const removing = ref(false);
@@ -50,14 +54,28 @@ function squad(row: Match, side: Side) {
   return players.filter((player) => player.side === side);
 }
 
+async function open() {
+  selected.value = matches.value.find((row) => row.number === props.number)?.id ?? '';
+
+  if (!selected.value) return;
+  await nextTick();
+  list.value?.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+  // On narrow screens the details are below the list.
+  if (details.value && list.value && details.value.offsetTop > list.value.offsetTop) {
+    details.value.scrollIntoView({ block: 'start' });
+  }
+}
+
 async function load() {
   const attempt = ++version;
   failed.value = false;
   try {
-    const list = auth.authenticated
+    const result = auth.authenticated
       ? await auth.matches()
       : await get('matches', publicMatchListSchema);
-    if (attempt === version) data.value = list;
+    if (attempt !== version) return;
+    data.value = result;
+    if (!selected.value) await open();
   } catch {
     if (attempt === version) failed.value = true;
   }
@@ -75,6 +93,14 @@ watch(
     void load();
   },
   { immediate: true },
+);
+
+watch(
+  () => props.number,
+  () => {
+    search.value = '';
+    void open();
+  },
 );
 
 function close() {
@@ -146,7 +172,7 @@ async function save(id: string, change: () => Promise<MatchList>) {
     <p>Pierwszy wynik pojawi się tutaj po zatwierdzeniu zwycięzcy w zakładce Lobby.</p>
   </section>
   <div v-else class="matches">
-    <section class="list">
+    <section ref="list" class="list">
       <h2>Ostatnie wyniki</h2>
       <div class="scroll" tabindex="0" role="region" aria-label="Ostatnie wyniki">
         <table>
@@ -186,7 +212,7 @@ async function save(id: string, change: () => Promise<MatchList>) {
         </table>
       </div>
     </section>
-    <section v-if="match" class="details">
+    <section v-if="match" ref="details" class="details">
       <h2>Mecz #{{ match.number }}</h2>
       <b class="place">{{ match.map }}　/　Lobby {{ pad(match.lobby) }}</b>
       <p>{{ moment(match.date) }}</p>

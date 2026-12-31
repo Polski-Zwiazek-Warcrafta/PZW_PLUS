@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import { profileSchema, type Profile } from '@pzw/shared';
 import { get } from '../../api/client';
 import { decimal, plural, signed } from '../../text';
@@ -79,7 +80,14 @@ onMounted(load);
       <p v-if="!profile.matches.length">Brak rozegranych meczów.</p>
       <BaseTable v-else :headers="['Mecz', 'Mapa', 'Wynik', 'Punkty']">
         <tr v-for="match in profile.matches" :key="match.number">
-          <td>#{{ match.number }}</td>
+          <td>
+            <RouterLink
+              class="match"
+              :to="{ name: 'Mecze', query: { mecz: match.number } }"
+              :aria-label="'Otwórz mecz #' + match.number"
+              >#{{ match.number }}</RouterLink
+            >
+          </td>
           <td>{{ match.map }}</td>
           <td :class="match.won ? 'won' : 'lost'">{{ match.won ? 'Wygrana' : 'Porażka' }}</td>
           <td>{{ signed(match.points) }}</td>
@@ -132,6 +140,18 @@ dd {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
+}
+tbody tr {
+  position: relative;
+}
+tbody tr:hover {
+  background: #beaaff14;
+}
+/* The link covers its whole row, so a click anywhere opens the match. */
+.match::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 h3 {
   margin: 12px 0 0;

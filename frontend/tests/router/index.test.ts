@@ -78,3 +78,19 @@ it('it should redirect player previews away from streamer pages', async () => {
   expect(wrapper.findAll('nav a')).toHaveLength(8);
   wrapper.unmount();
 });
+
+it('it should pass only a valid match number to the matches page', () => {
+  const router = makeRouter(createMemoryHistory());
+
+  const read = (path: string) => {
+    const route = router.resolve(path);
+    const props = route.matched[0]!.props.default as (to: typeof route) => object;
+    return props(route);
+  };
+
+  expect(read('/mecze?mecz=7')).toEqual({ number: 7 });
+
+  for (const query of ['', '?mecz=', '?mecz=0', '?mecz=-1', '?mecz=1.5', '?mecz=x']) {
+    expect(read('/mecze' + query)).toEqual({});
+  }
+});

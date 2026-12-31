@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createMemoryHistory, type Router } from 'vue-router';
 import RankingPage from '../../src/pages/RankingPage.vue';
+import { makeRouter } from '../../src/router';
 import { useAuth } from '../../src/stores/auth';
 import { player, standing, useDialogs } from '../support/data';
 
@@ -21,10 +23,12 @@ const archive = [
   },
 ];
 let pinia: Pinia;
+let router: Router;
 let answer: (path: string, options?: RequestInit) => Response;
 
 beforeEach(() => {
   pinia = createPinia();
+  router = makeRouter(createMemoryHistory());
   answer = (path) => Response.json(path.endsWith('archive') ? archive : ranking);
 
   vi.stubGlobal(
@@ -38,7 +42,11 @@ afterEach(() => {
 });
 
 async function render(props = {}) {
-  const page = mount(RankingPage, { props, global: { plugins: [pinia] }, attachTo: document.body });
+  const page = mount(RankingPage, {
+    props,
+    global: { plugins: [pinia, router] },
+    attachTo: document.body,
+  });
   await flushPromises();
   return page;
 }
@@ -67,6 +75,21 @@ it('it should open a player profile', async () => {
   await page.get('.nick button').trigger('click');
   expect(page.get('dialog h2').text()).toBe('Wiking');
   expect(fetch).toHaveBeenLastCalledWith('/api/ranking/players/' + standing.id, expect.anything());
+  page.unmount();
+});
+
+it('it should lead from a profile to the chosen match', async () => {
+  const matches = [{ number: 7, map: 'Gnoll Wood', won: true, points: 3 }];
+  answer = (path) =>
+    Response.json(
+      path.includes('players') ? { season: 'Sezon 01', player: standing, matches } : ranking,
+    );
+  const page = await render();
+  const push = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+  await page.get('.nick button').trigger('click');
+  await flushPromises();
+  await page.get('dialog tbody a').trigger('click');
+  expect(push).toHaveBeenCalledExactlyOnceWith({ name: 'Mecze', query: { mecz: 7 } });
   page.unmount();
 });
 

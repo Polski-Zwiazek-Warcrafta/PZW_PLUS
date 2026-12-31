@@ -19,7 +19,10 @@ const older = { ...match, id: id('e'), number: 6, map: 'Feralas', winner: 'B' as
 const list = { season: 'Sezon 01', editable: true, matches: [match, older] };
 const undone = { ...list, matches: [{ ...match, winner: null }, older] };
 
+const scroll = vi.fn();
+
 beforeEach(() => {
+  Element.prototype.scrollIntoView = scroll.mockReset();
   auth.authenticated = true;
   auth.matches.mockReset().mockResolvedValue(list);
   auth.setWinner.mockReset().mockResolvedValue(undone);
@@ -29,8 +32,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function render() {
-  const page = mount(MatchesPage);
+async function render(props = {}) {
+  const page = mount(MatchesPage, { props });
   await flushPromises();
   return page;
 }
@@ -178,4 +181,34 @@ it('it should not offer removal in a closed league', async () => {
   auth.matches.mockResolvedValue({ ...list, editable: false });
   const page = await render();
   expect(page.find('.remove').exists()).toBe(false);
+});
+
+it('it should open the match chosen on another page and scroll to it', async () => {
+  const page = await render({ number: 6 });
+  expect(page.get('.details h2').text()).toBe('Mecz #6');
+  expect(scroll.mock.contexts).toEqual([page.get('.current').element]);
+  await page.findAll('tbody tr button')[0]!.trigger('click');
+  expect(page.get('.details h2').text()).toBe('Mecz #7');
+  await page.get('.filter').setValue('nobody');
+  await page.setProps({ number: 7 });
+  await page.setProps({ number: 6 });
+  await flushPromises();
+  expect(page.get('.details h2').text()).toBe('Mecz #6');
+});
+
+it('it should scroll to the details when they are below the list', async () => {
+  const offset = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.classList.contains('details') ? 500 : 0;
+  });
+  const page = await render({ number: 6 });
+  expect(scroll.mock.contexts.at(-1)).toBe(page.get('.details').element);
+  offset.mockRestore();
+});
+
+it('it should show the newest match when the chosen one does not exist', async () => {
+  const page = await render({ number: 99 });
+  expect(page.get('.details h2').text()).toBe('Mecz #7');
+  expect(scroll).not.toHaveBeenCalled();
 });

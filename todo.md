@@ -84,6 +84,8 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 
 ### Tworzenie sezonu
 
+- [x] Tworzyć sezon bez wyboru map, również przy pustej bibliotece.
+
 - [x] Dodać w panelu streamera formularz tworzenia sezonu z własną nazwą (np. „Sezon 1”), liczbą finalistów (domyślnie 15) i minimalną liczbą gier do TOP 4 MMR (domyślnie 40). Zapisać ustawienia
       osobno dla każdego sezonu.
 - [x] Sprawdzić, czy liczba finalistów pozwala utworzyć pełne trójki i rozegrać finał między dwiema drużynami.
@@ -153,9 +155,10 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 ## Etap 6 — Mapy
 
 - [ ] Dodać formularz nazwy mapy i przesyłania zdjęcia z podglądem miniatury.
-- [ ] Umożliwić edycję i usuwanie map oraz wybór puli dla sezonu. Zachować dane rozegranych meczów.
+- [ ] Zarządzać mapami wyłącznie w zakładce Mapy. Wszystkie dodane mapy automatycznie trafiają do losowania. Usunięcie wyklucza mapę z kolejnych losowań bez zmian w istniejących turach i meczach.
+- [ ] Przetestować dodanie i usunięcie mapy w trakcie cyklu. Przy pustej bibliotece zablokować losowanie i pokazać link do zakładki Mapy.
 - [ ] W zakładce Lobby przycisk „Losuj mapę” otwiera dialog z jednym kołem fortuny dla całej tury. Wszystkie lobby tej tury, także dodane później, mają tę samą mapę i miniaturę. Na kartach pokazać nazwę mapy bez dodatkowego oznaczenia wspólnej puli. Wylosowana mapa znika z koła do końca cyklu.
-- [ ] Po wylosowaniu ostatniej mapy przywrócić przed kolejnym losowaniem pełną pulę map sezonu. Cykl jest wspólny dla wszystkich lobby. Zachować stan koła między meczami i po odświeżeniu strony.
+- [ ] Po wylosowaniu ostatniej mapy przywrócić przed kolejnym losowaniem wszystkie aktualnie dostępne mapy z zakładki Mapy. Cykl jest wspólny dla wszystkich lobby. Zachować stan koła między meczami i po odświeżeniu strony.
 - [ ] Test koła — przy trzech mapach pierwsze trzy losowania dają trzy różne mapy, a czwarte korzysta z pełnej puli. Cofnięcie wyniku zachowuje mapę meczu i stan koła.
 
 ## Etap 7 — Lobby
@@ -179,7 +182,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 - [ ] Dopiero po zakończeniu nasłuchiwania streamer może tworzyć pierwsze i kolejne lobby przyciskiem „+ Dodaj lobby”, niezależnie zapisywać ich wyniki i przewijać kolejne rzędy. Liczba lobby jest nieograniczona. Cztery jednocześnie widoczne karty to przykład układu. Pokazać nazwę, stan i liczbę graczy każdego lobby.
 - [ ] Wszystkie lobby danej tury korzystają z jednej zamkniętej listy zgłoszeń ręcznych oraz !join z Twitcha i YouTube. Streamer wybiera zawodników wyłącznie z tej listy.
 - [ ] Rozróżniać tury na kartach lobby. Każda nowa tura wymaga nowego losowania. Pozwolić zakręcić ponownie. Zmieniać mapę tylko w lobby bieżącej tury, także dla kolejnych lobby tej tury. Nie modyfikować poprzednich tur ani zapisanych meczów. Każde losowanie zużywa mapę z puli do końca cyklu.
-- [ ] W lobby pokazać duże komunikaty o balansie i reakcje KroLu przy mapie. Koło fortuny wyłącznie w dialogu przy lobby. Zakładka Mapy służy do dodawania map z nazwą i zdjęciem.
+- [ ] W lobby pokazać duże komunikaty o balansie i reakcje KroLu przy mapie. Koło fortuny wyłącznie w dialogu przy lobby. Zakładka Mapy służy do dodawania, edycji i usuwania map z nazwą i zdjęciem.
 - [ ] Zachować osobno zaznaczenia, drużyny, ocenę przewagi i wynik każdego lobby oraz wspólną mapę tury, również po odświeżeniu strony.
 - [ ] Test — otworzyć zapisy podczas gry poprzednich lobby, sprawdzić pustą listę i zachowane mecze. Po zakończeniu zapisów utworzyć lobby i losować dwukrotnie. Stare lobby zachowują poprzednią mapę.
 

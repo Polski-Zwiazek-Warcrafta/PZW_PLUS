@@ -40,8 +40,6 @@ export const seasonSchema = new Schema(
       min: 0,
       validate: Number.isInteger,
     },
-    mapIds: [Schema.Types.ObjectId],
-    remainingMapIds: [Schema.Types.ObjectId],
   },
   options,
 );

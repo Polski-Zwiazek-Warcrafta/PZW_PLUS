@@ -1,10 +1,9 @@
 import { Router } from 'express';
 import { model } from 'mongoose';
 import { createSeasonSchema, activeSeasonSchema, seasonPanelSchema } from '@pzw/shared';
-import { seasonSchema, mapSchema, enrollmentSchema, matchSchema } from '../league/schemas.js';
+import { seasonSchema, enrollmentSchema, matchSchema } from '../league/schemas.js';
 
 export const Season = model('Season', seasonSchema);
-export const LeagueMap = model('LeagueMap', mapSchema, 'maps');
 
 const Enrollment = model('Enrollment', enrollmentSchema);
 const Match = model('Match', matchSchema);
@@ -31,7 +30,6 @@ function activeSummary(season: InstanceType<typeof Season>) {
     phase: season.phase,
     finalists: season.finalists,
     minimumGames: season.minimumGames,
-    mapIds: season.mapIds.map(String),
   });
 }
 
@@ -47,9 +45,8 @@ export function seasonRouter(ready: () => boolean) {
   });
 
   router.get('/', async (_req, res) => {
-    const [active, maps, closed] = await Promise.all([
+    const [active, closed] = await Promise.all([
       Season.findOne({ phase: { $in: ['league', 'finals'] } }),
-      LeagueMap.find({ archivedAt: null }, 'name').sort({ name: 1 }),
       Season.find({ phase: 'closed' }, 'name').sort({ updatedAt: -1 }),
     ]);
 
@@ -66,7 +63,6 @@ export function seasonRouter(ready: () => boolean) {
         matches,
         closed: closed.map((row) => ({ id: row.id, name: row.name })),
         active: active ? activeSummary(active) : null,
-        maps: maps.map((m) => ({ id: m.id, name: m.name })),
       }),
     );
   });
@@ -77,21 +73,12 @@ export function seasonRouter(ready: () => boolean) {
       res.status(400).json({ error: 'invalid_season' });
       return;
     }
-    const { mapIds } = parsed.data;
-    if (
-      mapIds.length &&
-      (await LeagueMap.countDocuments({ _id: { $in: mapIds }, archivedAt: null })) !== mapIds.length
-    ) {
-      res.status(400).json({ error: 'invalid_maps' });
-      return;
-    }
     // autoIndex is disabled. Install the unique active-slot constraint before any insert.
     await Season.createIndexes();
     try {
       const season = await Season.create({
         ...parsed.data,
         phase: 'league',
-        remainingMapIds: mapIds,
       });
       res.status(201).json(activeSummary(season));
     } catch (error) {

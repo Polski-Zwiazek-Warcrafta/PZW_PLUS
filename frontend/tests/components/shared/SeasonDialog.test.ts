@@ -13,9 +13,9 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
 });
 
-it('it should validate team size and emit only selected maps and valid settings', async () => {
+it('it should validate team size and emit valid settings without a map selector', async () => {
   const wrapper = mount(SeasonDialog, {
-    props: { busy: false, error: '', maps: [{ id: 'a'.repeat(24), name: 'Map' }] },
+    props: { busy: false, error: '' },
   });
   const form = wrapper.get('form');
   await form.trigger('submit');
@@ -25,11 +25,9 @@ it('it should validate team size and emit only selected maps and valid settings'
   await form.trigger('submit');
   expect(wrapper.emitted('start')).toBeUndefined();
   await wrapper.get('[name=finalists]').setValue('12');
-  await wrapper.get('[type=checkbox]').setValue(false);
+  expect(wrapper.find('[type=checkbox]').exists()).toBe(false);
   await form.trigger('submit');
-  expect(wrapper.emitted('start')).toEqual([
-    [{ name: 'Test', finalists: 12, minimumGames: 40, mapIds: [] }],
-  ]);
+  expect(wrapper.emitted('start')).toEqual([[{ name: 'Test', finalists: 12, minimumGames: 40 }]]);
   await wrapper.setProps({ busy: true });
   await form.trigger('submit');
   expect(wrapper.emitted('start')).toHaveLength(1);

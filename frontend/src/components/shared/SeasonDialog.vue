@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { createSeasonSchema, type CreateSeason, type SeasonPanel } from '@pzw/shared';
+import { ref } from 'vue';
+import { createSeasonSchema, type CreateSeason } from '@pzw/shared';
 import BaseDialog from '../base/BaseDialog.vue';
 import BaseInput from '../base/BaseInput.vue';
 import BaseButton from '../base/BaseButton.vue';
 const props = defineProps<{
   suggestion?: string;
-  maps: SeasonPanel['maps'];
   busy: boolean;
   error: string;
 }>();
@@ -14,20 +13,7 @@ const emit = defineEmits<{ close: []; start: [CreateSeason] }>();
 const name = ref(props.suggestion ?? '');
 const finalists = ref<number | string>(15);
 const minimumGames = ref<number | string>(40);
-const mapIds = ref(props.maps.map((m) => m.id));
 const validation = ref('');
-const count = computed(() => {
-  const n = mapIds.value.length;
-  return (
-    n +
-    ' ' +
-    (n === 1
-      ? 'mapa'
-      : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
-        ? 'mapy'
-        : 'map')
-  );
-});
 
 function submit() {
   if (props.busy) return;
@@ -35,7 +21,6 @@ function submit() {
     name: name.value,
     finalists: finalists.value,
     minimumGames: minimumGames.value,
-    mapIds: mapIds.value,
   });
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -84,16 +69,6 @@ function submit() {
             required
           />
         </div>
-        <div class="pool">
-          <p class="font-bold mb-2">Pula map</p>
-          <details v-if="maps.length">
-            <summary>{{ count }}　▾</summary>
-            <label v-for="map in maps" :key="map.id" class="flex items-center gap-3 p-2"
-              ><input type="checkbox" v-model="mapIds" :value="map.id" />{{ map.name }}</label
-            >
-          </details>
-          <p v-else class="rounded-lg bg-control p-4">0 map</p>
-        </div>
         <b class="text-[#ffce60] mt-3"
           >Po starcie nie zmienisz liczby finalistów ani progu TOP 4.</b
         >
@@ -129,15 +104,12 @@ function submit() {
 .season-dialog :deep(header h2) {
   font-size: 24px;
 }
-.season-dialog :deep(label),
-.pool > p:first-child {
+.season-dialog :deep(label) {
   color: #a4acbf;
   font-size: 15px;
   line-height: 18px;
 }
-.season-dialog :deep(input:not([type='checkbox'])),
-details,
-.pool > p:last-child {
+.season-dialog :deep(input) {
   font-size: 17px;
   font-weight: 400;
   background: #21212a;
@@ -147,10 +119,7 @@ details,
   padding: 16px;
   line-height: 20px;
 }
-summary {
-  cursor: pointer;
-  list-style: none;
-}
+
 fieldset > b {
   color: #f9cb65;
   font-size: 15px;
@@ -174,7 +143,6 @@ fieldset > b {
     gap: 0;
   }
   fieldset > label,
-  .pool,
   .numbers {
     margin-right: 4px;
   }
@@ -183,9 +151,7 @@ fieldset > b {
     grid-template-columns: 302fr 294fr;
     gap: 24px;
   }
-  .pool {
-    margin-top: 30px;
-  }
+
   fieldset > b {
     margin-top: 55px;
     line-height: 18px;

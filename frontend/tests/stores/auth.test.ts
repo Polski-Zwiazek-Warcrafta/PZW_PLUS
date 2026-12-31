@@ -71,11 +71,11 @@ it('it should use the current session to start a season and report a conflict', 
   auth.session = { role: 'superadmin', expiresAt: Date.now() + 1000, token: 'example' };
   const request = vi
     .fn()
-    .mockResolvedValueOnce(Response.json({ active: null, maps: [] }))
+    .mockResolvedValueOnce(Response.json({ active: null }))
     .mockResolvedValueOnce(new Response(null, { status: 409 }));
   vi.stubGlobal('fetch', request);
   expect((await auth.seasonPanel()).active).toBeNull();
-  const body = { name: 'Test', finalists: 15, minimumGames: 40, mapIds: [] };
+  const body = { name: 'Test', finalists: 15, minimumGames: 40 };
   await expect(auth.startSeason(body)).rejects.toThrow('active_season');
   expect(request).toHaveBeenLastCalledWith(
     '/api/admin/seasons',

@@ -9,5 +9,7 @@ it('it should render maps preview content', () => {
   expect(page.findAll('section')).toHaveLength(5);
   expect(page.text()).toContain('Brak miniatury');
   expect(page.text()).not.toContain('Losuj');
+  expect(page.text()).toContain('Wszystkie mapy biorą udział w losowaniu');
+  expect(page.text()).not.toContain('Sezon 01');
   page.unmount();
 });

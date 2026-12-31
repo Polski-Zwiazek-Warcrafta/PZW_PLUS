@@ -22,7 +22,6 @@ export const channelsSchema = z.array(
 );
 export type Channel = z.infer<typeof channelsSchema>[number];
 
-const mapId = z.string().regex(/^[a-f0-9]{24}$/);
 export const createSeasonSchema = z
   .object({
     name: z
@@ -32,10 +31,6 @@ export const createSeasonSchema = z
       .max(100, 'Nazwa może mieć do 100 znaków.'),
     finalists: z.number().int().min(6).multipleOf(3).default(15),
     minimumGames: z.number().int().min(0).default(40),
-    mapIds: z
-      .array(mapId)
-      .refine((ids) => new Set(ids).size === ids.length)
-      .default([]),
   })
   .strict();
 export type CreateSeason = z.infer<typeof createSeasonSchema>;
@@ -49,6 +44,5 @@ export const seasonPanelSchema = z.object({
   matches: z.number().int().nonnegative().default(0),
   closed: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
   active: activeSeasonSchema.nullable(),
-  maps: z.array(z.object({ id: mapId, name: z.string() })),
 });
 export type SeasonPanel = z.infer<typeof seasonPanelSchema>;

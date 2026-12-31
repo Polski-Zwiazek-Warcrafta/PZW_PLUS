@@ -40,7 +40,7 @@ async function start(data: CreateSeason) {
     } else
       error.value =
         e instanceof Error && e.message === 'invalid_season'
-          ? 'Sprawdź dane sezonu i dostępność wybranych map.'
+          ? 'Sprawdź ustawienia sezonu.'
           : 'Nie udało się potwierdzić zapisu. Sprawdź połączenie i spróbuj ponownie.';
   } finally {
     saving.value = false;
@@ -96,7 +96,7 @@ onMounted(load);
         </div>
       </div>
       <template v-if="active">
-        <p>TOP 4 od {{ active.minimumGames }} gier　/　Liczba finalistów i próg są zablokowane.</p>
+        <p>TOP 4 od {{ active.minimumGames }} gier</p>
         <div class="flex gap-5 flex-wrap">
           <BaseButton disabled tone="primary" title="Dostępne w kolejnym etapie"
             >Zakończ fazę ligową</BaseButton
@@ -121,8 +121,6 @@ onMounted(load);
             'Nazwa sezonu': suggestion,
             'Liczba finalistów': 15,
             'Minimum gier do TOP 4 MMR': 40,
-            'Pula map':
-              panel.maps.length + ' ' + (panel.maps.length === 1 ? 'mapa' : 'map') + '　▾',
           }"
           :key="label"
         >
@@ -142,7 +140,6 @@ onMounted(load);
   <SeasonDialog
     v-if="open && panel"
     :suggestion="suggestion"
-    :maps="panel.maps"
     :busy="saving"
     :error="error"
     @close="open = false"
@@ -251,7 +248,8 @@ onMounted(load);
   grid-column: 2;
   display: flex;
   flex-direction: column;
-  min-height: 824px;
+  align-self: start;
+  min-height: 712px;
 }
 .summary {
   margin-top: 48px;

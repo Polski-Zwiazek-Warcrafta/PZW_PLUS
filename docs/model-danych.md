@@ -11,7 +11,7 @@
 ## Kolejka i mecze
 
 - Tura należy do sezonu. Zgłoszenie jest odrębne od udziału w sezonie. Przed powiązaniem profilu wystarcza tożsamość z czatu. Po powiązaniu scalanie zgłoszeń odbywa się w obrębie jednej tury.
-- Pula i niewylosowane mapy należą do sezonu. Tura przechowuje kopię wybranej mapy, a mecz zachowuje własną kopię. Zmiana nazwy lub archiwizacja mapy nie może usuwać używanego zdjęcia.
+- Sezon nie przechowuje listy map. Koło korzysta ze wszystkich map z zakładki Mapy (`archivedAt: null`), pomijając identyfikatory wylosowane w bieżącym cyklu. Nowa mapa wchodzi do gry od następnego losowania, a usunięta wypada z puli. Tura przechowuje kopię wybranej mapy, a mecz zachowuje własną kopię. Zmiana nazwy lub archiwizacja mapy nie może usuwać używanego zdjęcia.
 - Lobby wskazuje turę. Zaznaczenia robocze są oddzielone od zatwierdzonych składów. Jedna rezerwacja na zawodnika obowiązuje we wszystkich turach. Podczas edycji utrzymujemy rezerwacje składu i szkicu aż do zatwierdzenia lub anulowania.
 - Jeden mecz ligowy na lobby. Zapis wyniku, aktualizacja profili i udziałów, zużycie zgłoszeń oraz zwolnienie rezerwacji muszą być atomowe. Przed wdrożeniem sprawdzić obsługę transakcji i indeksów częściowych na docelowym MongoDB.
 - Cofnięcie usuwa wskazanie zwycięzcy i zachowuje mecz. Przeliczenia korzystają z zapisanych reguł i dziennika zmian gracza. Zmiany ręczne, wyniki, cofnięcia i ponowne przeliczenia dopisujemy w kolejności z identyfikatorem administratora. Finały mają oddzielne wyniki bez wpisów rankingowych.

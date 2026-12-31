@@ -11,7 +11,6 @@ it('it should normalize names and default the qualification rules', () => {
     name: 'Liga',
     finalists: 15,
     minimumGames: 40,
-    mapIds: [],
   });
   expect(
     createSeasonSchema.safeParse({ name: 'Test', finalists: 6, minimumGames: 0 }).success,
@@ -25,7 +24,7 @@ it.each([
   { minimumGames: -1 },
   { minimumGames: 1.5 },
   { phase: 'closed' },
-  { mapIds: ['invalid'] },
+  { mapIds: ['a'.repeat(24)] },
   { mapIds: Array(2).fill('a'.repeat(24)) },
 ])('it should reject invalid season options %j', (options) => {
   expect(createSeasonSchema.safeParse({ name: 'Liga', ...options }).success).toBe(false);

@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { createApp } from '../../../src/app.js';
-import { LeagueMap, Season } from '../../../src/modules/seasons/router.js';
+import { Season } from '../../../src/modules/seasons/router.js';
 const credentials = { login: 'demo', password: 'fake' };
 const server = createApp(() => true, credentials);
 let url: string;
@@ -40,18 +40,14 @@ it('it should require authentication for both reading and creating seasons', asy
   for (const method of ['GET', 'POST']) expect((await fetch(url, { method })).status).toBe(401);
 });
 
-it('it should reject incomplete teams and missing maps before insertion', async () => {
-  const count = vi.spyOn(LeagueMap, 'countDocuments').mockResolvedValue(0);
+it('it should reject incomplete teams and obsolete map selections before insertion', async () => {
   expect((await start({ name: 'Winter', finalists: 8 })).status).toBe(400);
   expect((await start({ name: 'Winter', mapIds: ['a'.repeat(24)] })).status).toBe(400);
-  expect(count).toHaveBeenCalledOnce();
 });
 
-it('it should start the league with a fresh map cycle and reject a concurrent start', async () => {
-  const mapIds = ['a'.repeat(24)];
-  vi.spyOn(LeagueMap, 'countDocuments').mockResolvedValue(1);
+it('it should start the league without a map selection and reject a concurrent start', async () => {
   vi.spyOn(Season, 'createIndexes').mockResolvedValue(undefined);
-  const data = { name: 'Winter', finalists: 12, minimumGames: 10, mapIds };
+  const data = { name: 'Winter', finalists: 12, minimumGames: 10 };
   const created = new Season({ ...data, phase: 'league' });
   const insert = vi
     .spyOn(Season, 'create')
@@ -60,7 +56,7 @@ it('it should start the league with a fresh map cycle and reject a concurrent st
   const res = await start(data);
   expect(res.status).toBe(201);
   expect(await res.json()).toEqual({ ...data, phase: 'league', id: created.id });
-  expect(insert).toHaveBeenCalledWith({ ...data, phase: 'league', remainingMapIds: mapIds });
+  expect(insert).toHaveBeenCalledWith({ ...data, phase: 'league' });
   expect((await start(data)).status).toBe(409);
 });
 

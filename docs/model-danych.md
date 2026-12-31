@@ -16,3 +16,7 @@
 - Jeden mecz ligowy na lobby. Zapis wyniku, aktualizacja profili i udziałów, zużycie zgłoszeń oraz zwolnienie rezerwacji muszą być atomowe. Przed wdrożeniem sprawdzić obsługę transakcji i indeksów częściowych na docelowym MongoDB.
 - Cofnięcie usuwa wskazanie zwycięzcy i zachowuje mecz. Przeliczenia korzystają z zapisanych reguł i dziennika zmian gracza. Zmiany ręczne, wyniki, cofnięcia i ponowne przeliczenia dopisujemy w kolejności z identyfikatorem administratora. Finały mają oddzielne wyniki bez wpisów rankingowych.
 - Dokumenty bazy są prywatne. Publiczne odpowiedzi i zdarzenia budujemy z jawnie wybranych pól. MMR, dewiacja, konta zewnętrzne i dokładne szanse pozostają po stronie serwera.
+
+## Prowadzący i integracje
+
+Konto skonfigurowane w środowisku ma stały identyfikator niezależny od loginu. Dla kolejnego administratora trzeba nadać osobny identyfikator. Para `ownerId` i `platform` jest unikalna. API pobiera właściciela z sesji i zwraca jedynie platformę i identyfikator kanału. Powiązania graczy z czatem są niezależne od integracji prowadzącego. Sekrety dostawców mają być przechowywane oddzielnie, a dokument integracji zawiera wyłącznie referencję do nich.

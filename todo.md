@@ -11,7 +11,7 @@ PZW+ startuje z pustą bazą. Nie importujemy graczy, meczów ani sezonów z Exc
 
 ## Etap 1 — Architektura i wygląd aplikacji
 
-Widoki korzystają z danych przykładowych. Przełącznik ról pokazuje układ po zalogowaniu. Faktyczne logowanie i zabezpieczenie dostępu należą do etapu 2. [Model danych](docs/model-danych.md) opisuje schematy przed wdrożeniem modułów.
+Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko do podglądu komponentów. [Model danych](docs/model-danych.md) opisuje schematy przed wdrożeniem modułów.
 
 - [x] Utworzyć frontend/ w Vue i backend/ w Node.js. Ustalić wersje środowiska, bazę danych i sposób uruchamiania lokalnie.
 - [x] Skonfigurować monorepo npm, Node.js 24.22.3, TypeScript, Mongoose, Vitest, ESLint i Prettier.
@@ -70,13 +70,15 @@ Widoki korzystają z danych przykładowych. Przełącznik ról pokazuje układ p
 
 ## Etap 2 — Logowanie i uprawnienia
 
-- [ ] Trzy indywidualne konta administratorów — Paweł, Wiking i KroLu. Logowanie loginem i hasłem. Twitch i YouTube służą do integracji. Bez publicznego tworzenia kont administratorów i bez modułu banowania.
-- [ ] Dodać formularz logowania z poziomu lewego menu i obsłużyć błędne dane logowania.
-- [ ] Utrzymywać sesję po odświeżeniu strony. Po wylogowaniu lub wygaśnięciu sesji unieważnić dostęp do panelu.
-- [ ] Powiązać widoczność zakładek z sesją administratora. Oddzielić przełącznik podglądu w katalogu komponentów od rzeczywistych uprawnień.
-- [ ] Rozdzielić publiczny odczyt i uprawnienia prowadzącego. Publiczne API i transmisje na żywo mają pomijać MMR, dewiację i dokładne szanse zwycięstwa.
-- [ ] Udostępnić wspólne widoki Lobby i Finałów. Gracze mają dostęp tylko do odczytu. Wyłącznie streamer może edytować dane i korzystać z dodatkowych zakładek. Sprawdzać uprawnienia również na serwerze.
-- [ ] Zabezpieczyć endpointy administracyjne i przetestować bezpośrednie żądania bez sesji, po wylogowaniu oraz z aktywną sesją.
+- [x] Jedno konto superadministratora z `ADMIN_LOGIN` i `ADMIN_PASS` w `.env`. Logowanie loginem i hasłem. Twitch i YouTube służą do integracji. Bez publicznego tworzenia kont administratorów i bez modułu banowania.
+- [x] Dodać formularz logowania z poziomu lewego menu i obsłużyć błędne dane logowania.
+- [x] Utrzymywać sesję po odświeżeniu strony. Po wylogowaniu lub wygaśnięciu sesji unieważnić dostęp do panelu.
+- [x] Powiązać widoczność zakładek z sesją administratora. Oddzielić przełącznik podglądu w katalogu komponentów od rzeczywistych uprawnień.
+- [x] Rozdzielić publiczny odczyt i uprawnienia prowadzącego. Publiczne API i transmisje na żywo mają pomijać MMR, dewiację i dokładne szanse zwycięstwa.
+- [x] Udostępnić wspólne widoki Lobby i Finałów. Gracze mają dostęp tylko do odczytu. Wyłącznie streamer może edytować dane i korzystać z dodatkowych zakładek. Sprawdzać uprawnienia również na serwerze.
+- [x] Zabezpieczyć endpointy administracyjne i przetestować bezpośrednie żądania bez sesji, po wylogowaniu oraz z aktywną sesją.
+
+- [x] Odczytywać konfigurację Twitcha i YouTube według stałego identyfikatora właściciela sesji.
 
 ## Etap 3 — Sezony i ustawienia
 
@@ -216,6 +218,8 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 - [ ] Test równoległy — rozdzielić 12 graczy między dwa lobby, sprawdzić blokadę podwójnego wyboru, zapisać oba wyniki i poprawić pierwszy. Drugi mecz pozostaje bez zmian, a ranking obejmuje oba prawidłowe wyniki po jednym razie.
 
 ## Etap 9 — Integracje
+
+- [ ] Przypisać autoryzację, kanały, stan połączeń, tokeny i nasłuchiwanie Twitcha oraz YouTube do konta prowadzącego. Przetestować izolację dwóch kont, w tym ponowne połączenie i rozłączenie. Sprawdzić również prywatność danych w zdarzeniach Socket.IO.
 
 ### Twitch, YouTube i aktualizacje na żywo
 

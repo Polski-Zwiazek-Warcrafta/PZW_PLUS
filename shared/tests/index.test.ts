@@ -157,7 +157,7 @@ it('it should strip ratings and account links from the public lobby', () => {
       ...lobby,
       signups: [{ ...signup, link: 'twitch.tv/kobold91', player }],
       lobbies: [
-        { ...card, points: { win: 3, loss: -1 }, teamA: [{ ...rated, id: signup.id, mmr: 1 }] },
+        { ...card, points: { A: 3, B: 4, loss: -1 }, teamA: [{ ...rated, id: signup.id, mmr: 1 }] },
       ],
       editor: {},
     }),

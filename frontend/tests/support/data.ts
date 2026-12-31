@@ -37,7 +37,7 @@ export const card: AdminLobbyCard = {
   balance: { level: 'even', side: null },
   teamA: [rated('Ala'), rated('Bob'), rated('Cez')],
   teamB: [rated('Dan', 'Ludzie'), rated('Ewa'), rated('Fil')],
-  points: { win: 3, loss: -1 },
+  points: { A: 3, B: 4, loss: -1 },
 };
 
 export function candidate(nick: string, data: Partial<Candidate> = {}): Candidate {

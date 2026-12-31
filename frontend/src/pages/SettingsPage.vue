@@ -130,7 +130,7 @@ async function save() {
         <BaseInput
           v-for="(label, k) in {
             win: 'Zwycięstwo',
-            bonus: 'Zwycięstwo przy bardzo dużej przewadze',
+            bonus: 'Zwycięstwo mimo bardzo dużej przewagi rywala',
             loss: 'Porażka',
           }"
           :key="k"

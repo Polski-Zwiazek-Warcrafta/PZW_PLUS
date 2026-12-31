@@ -190,3 +190,42 @@ it('it should describe an application without a season', async () => {
   clearMemory();
   expect(await readMatches()).toEqual({ season: null, editable: false, matches: [] });
 });
+
+it('it should give the bonus only to the weaker team and repair an older wrong bonus', async () => {
+  await Player.updateOne({ _id: players[0]!._id }, { $set: { mmr: 2500 } });
+  const lobbyId = await build();
+  const favourite = (await Lobby.findById(lobbyId))!.teamA.some((id) => id.equals(players[0]!._id))
+    ? 'A'
+    : 'B';
+  const weaker = favourite === 'A' ? 'B' : 'A';
+  await win(lobbyId, favourite);
+
+  const points = async () => {
+    const [match] = (await readMatches()).matches;
+    const rows = match!.players.filter((p) => p.side === match!.winner);
+    return rows.map((p) => p.points);
+  };
+
+  expect(await points()).toEqual([3, 3, 3]);
+
+  // A result saved under the previous rule, which rewarded favourites too.
+  const saved = (await Match.findOne({}))!;
+
+  saved.set(
+    'players',
+    saved.toObject().players.map((p) => ({ ...p, points: p.side === favourite ? 4 : -1 })),
+  );
+
+  await saved.save();
+  await Enrollment.updateMany({ wins: 1 }, { $set: { points: 4 } });
+  await changeWinner(saved.id, null, actor);
+  expect(await Enrollment.countDocuments({})).toBe(0);
+  await changeWinner(saved.id, favourite, actor);
+  expect(await points()).toEqual([3, 3, 3]);
+
+  expect((await Enrollment.find({ wins: 1 })).map((row) => row.points)).toEqual([3, 3, 3]);
+
+  await changeWinner(saved.id, null, actor);
+  await changeWinner(saved.id, weaker, actor);
+  expect(await points()).toEqual([4, 4, 4]);
+});

@@ -72,8 +72,10 @@ export function balanceMessage(chanceA: number) {
   return `Drużyna ${side} – ${level === 'light' ? 'lekka' : 'duża'} przewaga`;
 }
 
-export function seasonPoints(chanceA: number, rules: Rules) {
-  return { win: Math.max(chanceA, 1 - chanceA) > 0.65 ? rules.bonus : rules.win, loss: rules.loss };
+/** The bonus rewards only a win against a team whose chance was above 65%. */
+export function seasonPoints(chanceA: number, winner: Side, rules: Rules) {
+  const rival = winner === 'A' ? 1 - chanceA : chanceA;
+  return { win: rival > 0.65 ? rules.bonus : rules.win, loss: rules.loss };
 }
 
 /** Sorting by id keeps the result independent of the order in which players were selected. */
@@ -101,7 +103,7 @@ export function rateMatch(teamA: Player[], teamB: Player[], winner: Side, rules:
   assertPlayers([...teamA, ...teamB], 6);
   const { c, gap } = compare(teamA, teamB);
   const expectedA = 1 / (1 + Math.exp(-gap));
-  const points = seasonPoints(winChance(teamA, teamB), rules);
+  const points = seasonPoints(winChance(teamA, teamB), winner, rules);
 
   function rate(team: Player[], side: Side) {
     const won = side === winner;

@@ -197,9 +197,16 @@ describe('rateMatch', () => {
     expect(result[3]).toMatchObject({ playerId: 'b0', side: 'B', points: -1 });
   });
 
-  it.each<Side>(['A', 'B'])('it should award the bonus above 65%% when team %s wins', (winner) => {
-    const points = rate(trio(1400), trio(1200), winner).map((row) => row.points);
-    expect(points).toEqual(winner === 'A' ? [4, 4, 4, -1, -1, -1] : [-1, -1, -1, 4, 4, 4]);
+  it.each<[string, number, number, Side, number]>([
+    ['the favourite A', 1400, 1200, 'A', 3],
+    ['the weaker team B', 1400, 1200, 'B', 4],
+    ['the favourite B', 1200, 1400, 'B', 3],
+    ['the weaker team A', 1200, 1400, 'A', 4],
+  ])('it should award the right points when %s wins', (_, a, b, winner, win) => {
+    const points = rate(trio(a), trio(b), winner).map((row) => row.points);
+    expect(points).toEqual(
+      winner === 'A' ? [win, win, win, -1, -1, -1] : [-1, -1, -1, win, win, win],
+    );
   });
 
   it('it should stay finite for extreme rating gaps', () => {
@@ -260,18 +267,23 @@ describe('balanceMessage', () => {
 });
 
 describe('seasonPoints', () => {
-  it.each([
-    [0.5, 3],
-    [0.65, 3],
-    [0.35, 3],
-    [0.6501, 4],
-    [0.3499, 4],
-  ])('it should use the right win points for a team A chance of %d', (chance, win) => {
-    expect(seasonPoints(chance, rules)).toEqual({ win, loss: -1 });
+  it.each<[number, number, number]>([
+    [0.5, 3, 3],
+    [0.59, 3, 3],
+    [0.41, 3, 3],
+    [0.65, 3, 3],
+    [0.35, 3, 3],
+    [0.6501, 3, 4],
+    [0.3499, 4, 3],
+    [0.9, 3, 4],
+    [0.1, 4, 3],
+  ])('it should reward only an upset for a team A chance of %d', (chance, winA, winB) => {
+    expect(seasonPoints(chance, 'A', rules)).toEqual({ win: winA, loss: -1 });
+    expect(seasonPoints(chance, 'B', rules)).toEqual({ win: winB, loss: -1 });
   });
 
   it('it should use the configured scoring', () => {
-    expect(seasonPoints(0.9, { win: 5, bonus: 9, loss: -2 })).toEqual({ win: 9, loss: -2 });
+    expect(seasonPoints(0.9, 'B', { win: 5, bonus: 9, loss: -2 })).toEqual({ win: 9, loss: -2 });
   });
 });
 

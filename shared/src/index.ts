@@ -225,7 +225,8 @@ export type RatedPlayer = z.infer<typeof ratedPlayerSchema>;
 const adminLobbyCardSchema = lobbyCardSchema.extend({
   teamA: z.array(ratedPlayerSchema),
   teamB: z.array(ratedPlayerSchema),
-  points: z.object({ win: z.number(), loss: z.number() }),
+  // Points for a win of each team. Only the weaker one can get the bonus.
+  points: z.object({ A: z.number(), B: z.number(), loss: z.number() }),
 });
 export type AdminLobbyCard = z.infer<typeof adminLobbyCardSchema>;
 const candidateSchema = z.object({

@@ -254,6 +254,7 @@ it('it should confirm a result and remove the finished lobby', async () => {
   await page.findAll('.card footer button')[1]!.trigger('click');
   expect(page.get('dialog').text()).toContain('Lobby 01　/　Feralas');
   expect(page.get('dialog').text()).toContain('Drużyna B　/　Dan　/　Ewa　/　Fil');
+  expect(page.get('dialog').text()).toContain('Wygrani +4 pkt　/　Przegrani −1 pkt');
   expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/result'), expect.anything());
   await page.get('dialog .primary').trigger('click');
   await flushPromises();

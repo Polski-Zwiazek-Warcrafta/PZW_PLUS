@@ -106,6 +106,8 @@ it('it should pause a one-sided match until the streamer accepts it', async () =
   await Player.updateOne({ _id: players[0]!._id }, { $set: { mmr: 2500 } });
   const [lobby] = (await build()).lobbies;
   expect(lobby).toMatchObject({ paused: true, balance: { level: 'heavy' } });
+  const points = lobby!.balance.side === 'A' ? { A: 3, B: 4 } : { A: 4, B: 3 };
+  expect(lobby!.points).toEqual({ ...points, loss: -1 });
   const refused = await admin('/lobby/lobbies/' + lobby!.id + '/result', 'POST', { winner: 'A' });
   expect(refused.status).toBe(409);
   const state = await change('/lobbies/' + lobby!.id + '/accept');

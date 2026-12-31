@@ -13,14 +13,14 @@ Oznaczenia: σ to dewiacja gracza, V to suma σ² drużyny, S to suma MMR druży
 - Szansa do oceny balansu to dystrybuanta rozkładu normalnego z `(S_A − S_B) / C`, jak w `Kalkulacja!I29`.
 - Całą szóstkę liczymy z jednego stanu sprzed meczu, bez zaokrąglania.
 
-| Szansa silniejszej drużyny | Komunikat      | Punkty za wygraną |
-| -------------------------- | -------------- | ----------------- |
-| poniżej 55%                | Można grać     | +3                |
-| od 55% do poniżej 59%      | lekka przewaga | +3                |
-| od 59% do 65% włącznie     | duża przewaga  | +3                |
-| powyżej 65%                | duża przewaga  | +4                |
+| Szansa silniejszej drużyny | Komunikat      | Punkty za wygraną              |
+| -------------------------- | -------------- | ------------------------------ |
+| poniżej 55%                | Można grać     | +3                             |
+| od 55% do poniżej 59%      | lekka przewaga | +3                             |
+| od 59% do 65% włącznie     | duża przewaga  | +3                             |
+| powyżej 65%                | duża przewaga  | faworyt +3, słabsza drużyna +4 |
 
-Przegrani otrzymują −1. Wartości punktów pochodzą z Ustawień. Bonus należy się zwycięzcom niezależnie od tego, która drużyna wygrała.
+Przegrani otrzymują −1. Wartości punktów pochodzą z Ustawień. Bonus dostaje tylko słabsza drużyna, która wygrała choć rywal miał ponad 65% szans.
 
 Składy wybieramy z 10 podziałów według najmniejszej różnicy średnich MMR. `Lobby!Q2:Q7` to MMR z zakładki Gracze. Przy remisie decyduje pierwszy podział po ułożeniu graczy według identyfikatora, więc kolejność zaznaczania nie ma znaczenia.
 

@@ -159,7 +159,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
   - Drużyna A – duża przewaga
   - Drużyna B – duża przewaga
 - [x] Przetestować granice 55%, 59% i 65% z Lobby!S43 dla obu stron. Każdy wynik musi dawać komunikat. Przy bardzo dużej przewadze nadal wyświetlać „duża przewaga” ze wskazaniem drużyny, bez procentów i bez blokady zatwierdzenia meczu.
-- [x] Gdy przed meczem szansa silniejszej drużyny przekracza 65%, każdy zwycięzca otrzymuje +4 punkty sezonowe zamiast +3, a każdy przegrany −1. Zasada obowiązuje niezależnie od tego, która drużyna wygrała. Przy dokładnie 65% stosować zwykłą punktację.
+- [x] Gdy przed meczem szansa silniejszej drużyny przekracza 65%, słabsza drużyna za wygraną otrzymuje +4 punkty sezonowe zamiast +3. Faworyt za wygraną zawsze otrzymuje +3, a przegrani −1. Przy dokładnie 65% stosować zwykłą punktację.
 
 ### Klasyfikacja i dynamiczne TOP 4
 

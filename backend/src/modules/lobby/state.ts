@@ -150,7 +150,11 @@ export async function readLobby(): Promise<AdminLobby> {
         map: describeMap(byRound.get(String(row.roundId))),
         paused: state.level === 'heavy' && !row.accepted,
         balance: state,
-        points: seasonPoints(chance, settings),
+        points: {
+          A: seasonPoints(chance, 'A', settings).win,
+          B: seasonPoints(chance, 'B', settings).win,
+          loss: settings.loss,
+        },
         teamA: describePlayers(teamA, settings.ranks),
         teamB: describePlayers(teamB, settings.ranks),
       };

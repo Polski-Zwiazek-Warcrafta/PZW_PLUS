@@ -371,7 +371,7 @@ function save(player: PlayerInput) {
     :winner="winner"
     :place="'Lobby ' + pad(finished.number) + (finished.map ? '　/　' + finished.map.name : '')"
     :players="(winner === 'A' ? finished.teamA : finished.teamB).map((player) => player.nick)"
-    :points="finished.points"
+    :points="{ win: finished.points[winner], loss: finished.points.loss }"
     :busy="lobby.pending"
     :error="lobby.error"
     @close="close"

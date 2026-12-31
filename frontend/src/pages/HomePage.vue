@@ -1,11 +1,23 @@
 <script setup lang="ts">
 import HeroArt from '../components/shared/HeroArt.vue';
+import { onMounted, ref } from 'vue';
+import { get } from '../api/client';
+import { publicSeasonSchema } from '@pzw/shared';
+const season = ref('');
+
+onMounted(async () => {
+  try {
+    season.value = (await get('seasons/active', publicSeasonSchema))?.name ?? '';
+  } catch {
+    season.value = '';
+  }
+});
 </script>
 <template>
   <header class="hero">
     <div>
       <small>Warcraft III / 3v3 · Podgląd</small>
-      <h1>Sezon 01</h1>
+      <h1 v-if="season" class="break-words">{{ season }}</h1>
       <p>Polski Związek Warcrafta</p>
     </div>
     <HeroArt />

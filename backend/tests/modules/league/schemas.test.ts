@@ -151,3 +151,15 @@ it('it should validate both sides of a manual rating change', async () => {
   change.set('after.deviation', 70);
   await expect(change.validate()).rejects.toThrow('deviation');
 });
+
+it('it should lock qualification settings on a persisted season', () => {
+  const season = Season.hydrate({
+    name: 'Winter',
+    phase: 'league',
+    minimumGames: 40,
+    finalists: 15,
+  });
+  season.finalists = 12;
+  season.minimumGames = 20;
+  expect([season.finalists, season.minimumGames]).toEqual([15, 40]);
+});

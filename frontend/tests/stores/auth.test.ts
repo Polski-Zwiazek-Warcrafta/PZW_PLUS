@@ -65,3 +65,20 @@ it('it should prevent a stale restore from undoing logout', async () => {
   await pending;
   expect(store.session).toBeNull();
 });
+
+it('it should use the current session to start a season and report a conflict', async () => {
+  const auth = useAuth(createPinia());
+  auth.session = { role: 'superadmin', expiresAt: Date.now() + 1000, token: 'example' };
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ active: null, maps: [] }))
+    .mockResolvedValueOnce(new Response(null, { status: 409 }));
+  vi.stubGlobal('fetch', request);
+  expect((await auth.seasonPanel()).active).toBeNull();
+  const body = { name: 'Test', finalists: 15, minimumGames: 40, mapIds: [] };
+  await expect(auth.startSeason(body)).rejects.toThrow('active_season');
+  expect(request).toHaveBeenLastCalledWith(
+    '/api/admin/seasons',
+    expect.objectContaining({ method: 'POST', body: JSON.stringify(body) }),
+  );
+});

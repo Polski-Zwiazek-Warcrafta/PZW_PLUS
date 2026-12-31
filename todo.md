@@ -84,11 +84,11 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 
 ### Tworzenie sezonu
 
-- [ ] Dodać w panelu streamera formularz tworzenia sezonu z własną nazwą (np. „Sezon 1”), liczbą finalistów (domyślnie 15) i minimalną liczbą gier do TOP 4 MMR (domyślnie 40). Zapisać ustawienia
+- [x] Dodać w panelu streamera formularz tworzenia sezonu z własną nazwą (np. „Sezon 1”), liczbą finalistów (domyślnie 15) i minimalną liczbą gier do TOP 4 MMR (domyślnie 40). Zapisać ustawienia
       osobno dla każdego sezonu.
-- [ ] Sprawdzić, czy liczba finalistów pozwala utworzyć pełne trójki i rozegrać finał między dwiema drużynami.
-- [ ] W danym momencie tylko jeden aktywny sezon, również podczas finałów. Zablokować start drugiego sezonu także przy równoczesnej próbie dwóch administratorów.
-- [ ] Po starcie sezonu zablokować próg gier TOP 4 i liczbę finalistów. Nowe wartości można ustalić przy tworzeniu kolejnego sezonu. Nie zmniejszać automatycznie liczby finalistów.
+- [x] Sprawdzić, czy liczba finalistów pozwala utworzyć pełne trójki i rozegrać finał między dwiema drużynami.
+- [x] W danym momencie tylko jeden aktywny sezon, również podczas finałów. Zablokować start drugiego sezonu także przy równoczesnej próbie dwóch administratorów.
+- [x] Po starcie sezonu zablokować próg gier TOP 4 i liczbę finalistów. Nowe wartości można ustalić przy tworzeniu kolejnego sezonu. Nie zmniejszać automatycznie liczby finalistów.
 - [ ] Każdy gracz może rozegrać dowolną liczbę meczów. Próg gier (domyślnie 40) dotyczy wyłącznie kwalifikacji do TOP 4 MMR.
 - [ ] MMR i dewiację przechowywać na stałe w profilu gracza, niezależnie od sezonów. Utworzenie, zakończenie ani usunięcie sezonu nie resetuje, nie cofa i nie przelicza tych wartości. W nowym sezonie wyzerować gry, W/L i punkty. Gry z poprzednich sezonów nie liczą się do progu TOP 4.
 

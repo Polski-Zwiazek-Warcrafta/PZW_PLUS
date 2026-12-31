@@ -1,3 +1,4 @@
+import { publicSeasonRouter, seasonRouter } from './modules/seasons/router.js';
 import { authRouter } from './modules/auth/router.js';
 import { listChannels } from './modules/integrations/schema.js';
 import { channelsSchema, type Credentials } from '@pzw/shared';
@@ -23,6 +24,9 @@ export function createApp(
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', healthRouter(isDatabaseReady));
   app.use('/api', authRouter(admin, secureCookies));
+
+  app.use('/api/seasons/active', publicSeasonRouter(isDatabaseReady));
+  app.use('/api/admin/seasons', seasonRouter(isDatabaseReady));
 
   app.get('/api/admin/integrations', async (_req, res) => {
     if (!isDatabaseReady()) {

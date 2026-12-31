@@ -1,3 +1,4 @@
+import { activeSeasonSchema, seasonPanelSchema, type CreateSeason } from '@pzw/shared';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import {
@@ -96,25 +97,55 @@ export const useAuth = defineStore('auth', () => {
     }
   }
 
-  async function adminGet<T>(path: string, schema: { parse: (input: unknown) => T }): Promise<T> {
+  async function adminRequest<T>(
+    path: string,
+    schema: { parse: (input: unknown) => T },
+    body?: CreateSeason,
+  ): Promise<T> {
     const token = session.value?.token;
     if (!token) throw new Error('Unauthorized');
     const response = await fetch('/api/admin/' + path, {
-      headers: { Authorization: 'Bearer ' + token },
+      headers: {
+        Authorization: 'Bearer ' + token,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(8000),
     });
     if (response.status === 401 && session.value?.token === token) apply(null);
+    if (response.status === 409) throw new Error('active_season');
+    if (response.status === 400) throw new Error('invalid_season');
     if (!response.ok || session.value?.token !== token) throw new Error('Unavailable');
     return schema.parse(await response.json());
   }
 
+  function seasonPanel() {
+    return adminRequest('seasons', seasonPanelSchema);
+  }
+
+  function startSeason(data: CreateSeason) {
+    return adminRequest('seasons', activeSeasonSchema, data);
+  }
+
   function players() {
-    return adminGet('players', adminPlayersSchema);
+    return adminRequest('players', adminPlayersSchema);
   }
 
   function integrations() {
-    return adminGet('integrations', channelsSchema);
+    return adminRequest('integrations', channelsSchema);
   }
 
-  return { integrations, session, authenticated, pending, error, restore, login, logout, players };
+  return {
+    seasonPanel,
+    startSeason,
+    integrations,
+    session,
+    authenticated,
+    pending,
+    error,
+    restore,
+    login,
+    logout,
+    players,
+  };
 });

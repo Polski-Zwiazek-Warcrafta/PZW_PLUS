@@ -19,7 +19,7 @@ body {
 }
 .shell {
   display: grid;
-  grid-template-columns: clamp(210px, 14vw, 266px) minmax(0, 1fr);
+  grid-template-columns: clamp(210px, 13.8542vw, 266px) minmax(0, 1fr);
 }
 aside {
   background: #09090d;
@@ -377,5 +377,42 @@ main section {
   }
   .cards {
     gap: 14px;
+  }
+}
+
+footer img[alt='Skill issue'] {
+  mix-blend-mode: screen;
+}
+@media (min-width: 1500px) and (min-height: 1050px) {
+  aside {
+    padding-top: 34px;
+    gap: 26px;
+  }
+  .logo {
+    padding: 0 14px 30px;
+    font-size: 47px;
+  }
+  .logo small {
+    font-size: 11px;
+    margin-top: 12px;
+  }
+  nav a {
+    font-size: 18px;
+    padding: 12px 20px;
+    line-height: 22px;
+    margin-bottom: 6px;
+    color: #cad0df;
+  }
+  nav small {
+    padding: 4px 19px 18px;
+    font-size: 15px;
+    line-height: 18px;
+  }
+  footer {
+    padding-top: 0;
+  }
+  footer img[alt='Skill issue'] {
+    width: 72px;
+    margin-bottom: 6px;
   }
 }

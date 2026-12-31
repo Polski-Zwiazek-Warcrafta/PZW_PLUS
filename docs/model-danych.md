@@ -6,7 +6,11 @@
 
 - Gracz ma stały identyfikator, nick PZW, rasę i jeden globalny zestaw MMR oraz dewiacji. Konto zewnętrzne wskazuje gracza. Para platforma i identyfikator jest unikalna. Nick służy wyłącznie do wyświetlania.
 - Sezon przechodzi od szkicu przez ligę i finały do zamknięcia. Stała wartość activeSlot objęta częściowym indeksem unikalnym pozwala na jeden sezon w fazie ligi lub finałów. Przy starcie blokujemy próg gier i liczbę finalistów.
-- Udział gracza w sezonie przechowuje liczniki, punkty i zamrożoną klasyfikację. Nowy sezon dostaje osobne rekordy. Usunięcie sezonu usuwa jego dane z zestawień. Zachowujemy globalne profile i dziennik zmian potrzebny do przeliczeń.
+- Udział gracza w sezonie przechowuje liczniki i punkty. Przejście do finałów wymaga co najmniej tylu różnych graczy, ilu przewidziano finalistów. W tej samej operacji sezon zapisuje klasyfikację z nazwami rang i wersją reguł. Wynik BO5 i mistrzów zapisujemy przy zamknięciu. Nowy sezon dostaje osobne rekordy. Usunięcie po potwierdzeniu dokładnej nazwy zmienia fazę na deleted. Do historii trafiają wyłącznie sezony zamknięte. Statystyki zbiorcze muszą pomijać usunięte sezony. Zachowujemy globalne profile i dziennik zmian potrzebny do przeliczeń.
+
+## Ustawienia ligi
+
+Każdy zapis tworzy nową wersję ustawień. Identyfikator wersji chroni przed nadpisaniem zmian innego administratora. Nowy mecz przechowuje wartości punktacji i wersję reguł. Rangi mają unikalne, malejące progi MMR. Panel zapisuje miniatury rang jako PNG do 128 × 128 px.
 
 ## Kolejka i mecze
 

@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { createApp } from '../../../src/app.js';
-import { Season } from '../../../src/modules/seasons/router.js';
+import { Season, Enrollment, Player } from '../../../src/modules/seasons/router.js';
 const credentials = { login: 'demo', password: 'fake' };
 const server = createApp(() => true, credentials);
 let url: string;
@@ -69,4 +69,82 @@ it('it should share only the current season name with public viewers', async () 
   expect(await (await fetch(path)).json()).toBeNull();
   expect(await (await fetch(path)).json()).toEqual({ name: 'Liga' });
   expect(lookup).toHaveBeenCalledWith({ phase: { $in: ['league', 'finals'] } }, 'name');
+});
+
+function action(id: string, body: object) {
+  return fetch(url + '/' + id, { headers, method: 'POST', body: JSON.stringify(body) });
+}
+
+it('it should require exact season name and remove only the requested season', async () => {
+  const season = new Season({ phase: 'closed', name: 'Winter' });
+  vi.spyOn(Season, 'findOne').mockResolvedValue(season);
+  const update = vi.spyOn(Season, 'updateOne').mockResolvedValue({ modifiedCount: 1 } as never);
+  for (const name of ['winter', 'Winter ', ''])
+    expect((await action(season.id, { action: 'delete', name })).status).toBe(400);
+  expect(update).not.toHaveBeenCalled();
+  expect((await action(season.id, { action: 'delete', name: 'Winter' })).status).toBe(200);
+  expect(update).toHaveBeenCalledWith(
+    { _id: season.id, phase: 'closed' },
+    { $set: { phase: 'deleted', deletedAt: expect.any(Date) } },
+    { runValidators: true },
+  );
+});
+
+it('it should block fourteen players and freeze standings at fifteen', async () => {
+  const season = new Season({ phase: 'league', name: 'Test' });
+  const players = Array.from(
+    { length: 15 },
+    (_, i) => new Player({ nick: 'P' + i, race: 'Orki', mmr: 1500 + i, deviation: 100 }),
+  );
+  const data = players.map((p) => new Enrollment({ playerId: p._id, seasonId: season._id }));
+  vi.spyOn(Season, 'findOne').mockResolvedValue(season);
+  vi.spyOn(Enrollment, 'find').mockResolvedValueOnce(data.slice(1)).mockResolvedValue(data);
+  vi.spyOn(Player, 'find').mockResolvedValue(players);
+  const { Revision } = await import('../../../src/modules/settings/router.js');
+  vi.spyOn(Revision, 'findOne').mockReturnValue({ sort: vi.fn().mockResolvedValue(null) } as never);
+  const update = vi.spyOn(Season, 'updateOne').mockResolvedValue({ modifiedCount: 1 } as never);
+  expect((await action(season.id, { action: 'finals' })).status).toBe(409);
+  expect(update).not.toHaveBeenCalled();
+  expect((await action(season.id, { action: 'finals' })).status).toBe(200);
+  expect(update.mock.calls[0]?.[1]).toMatchObject({
+    $set: {
+      phase: 'finals',
+      ranking: expect.arrayContaining([expect.objectContaining({ place: 15 })]),
+    },
+  });
+});
+
+it('it should only save a championship from finals and detect a conflicting change', async () => {
+  const row = new Season({ phase: 'league', name: 'Test' });
+  vi.spyOn(Season, 'findOne').mockResolvedValue(row);
+  vi.spyOn(Season, 'updateOne')
+    .mockResolvedValueOnce({ modifiedCount: 1 } as never)
+    .mockResolvedValue({ modifiedCount: 0 } as never);
+  const body = { action: 'close', result: { team: 'Team', players: ['A', 'B', 'C'], losses: 1 } };
+  expect((await action(row.id, body)).status).toBe(409);
+  row.phase = 'finals';
+  expect((await action(row.id, body)).status).toBe(200);
+  expect((await action(row.id, body)).status).toBe(409);
+});
+
+it('it should serialize a Mongoose championship in the panel and public archive without ratings', async () => {
+  const result = { team: 'Wolves', players: ['A', 'B', 'C'], losses: 1 };
+  const row = new Season({
+    name: 'Winter',
+    phase: 'closed',
+    result,
+    ranking: [
+      { nick: 'Test', race: 'Orki', place: 1, rank: 'Master', wins: 40, losses: 0, points: 120 },
+    ],
+  });
+  vi.spyOn(Season, 'findOne').mockResolvedValue(null);
+  const sort = vi.fn().mockResolvedValue([row]);
+  const query = vi.spyOn(Season, 'find').mockReturnValue({ sort } as never);
+  const panel = await (await fetch(url, { headers })).json();
+  expect(panel.closed[0].result).toEqual(result);
+  const history = await (await fetch(url.replace('/admin/seasons', '/seasons/archive'))).json();
+  expect(history[0].result).toEqual(result);
+  expect(history[0].ranking[0].rank).toEqual('Master');
+  expect(JSON.stringify(history)).not.toMatch(/mmr|deviation/i);
+  expect(query).toHaveBeenLastCalledWith({ phase: 'closed' }, expect.any(String));
 });

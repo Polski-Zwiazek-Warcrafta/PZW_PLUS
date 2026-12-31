@@ -1,30 +1,88 @@
 <script setup lang="ts">
+import { archiveSchema, type Archive } from '@pzw/shared';
+import { get } from '../api/client';
+import { watch } from 'vue';
+
 import { ref, computed } from 'vue';
 import { standings } from './preview';
 import BaseInput from '../components/base/BaseInput.vue';
 import BaseTable from '../components/base/BaseTable.vue';
 import RaceBadge from '../components/shared/RaceBadge.vue';
 import HeroArt from '../components/shared/HeroArt.vue';
-defineProps<{ archive?: boolean }>();
+const props = defineProps<{ archive?: boolean }>();
 const search = ref('');
-const rows = computed(() =>
-  standings.filter((row) => row[1].toLowerCase().includes(search.value.trim().toLowerCase())),
+const history = ref<Archive>([]);
+const selected = ref('');
+const current = computed(() => history.value.find((s) => s.id === selected.value));
+const status = ref('');
+
+async function load() {
+  status.value = 'Ładowanie sezonów…';
+  try {
+    history.value = await get('seasons/archive', archiveSchema);
+    selected.value = history.value[0]?.id ?? '';
+    status.value = selected.value ? '' : 'Brak zakończonych sezonów.';
+  } catch {
+    status.value = 'Nie udało się pobrać historii.';
+  }
+}
+
+watch(
+  () => props.archive,
+  (archive) => {
+    search.value = '';
+    if (archive) void load();
+  },
+  { immediate: true },
 );
+
+const rows = computed(() => {
+  const source = props.archive
+    ? (current.value?.ranking ?? []).map((r) => {
+        const games = r.wins + r.losses;
+        return [
+          r.place,
+          r.nick,
+          r.race,
+          r.rank,
+          r.points,
+          games,
+          r.wins,
+          r.losses,
+          games ? ((100 * r.wins) / games).toFixed(1).replace('.', ',') + '%' : '—',
+          r.place <= 4 && games >= (current.value?.minimumGames ?? 40) ? 'MMR' : 'PKT',
+        ] as const;
+      })
+    : standings;
+  return source.filter((row) => row[1].toLowerCase().includes(search.value.trim().toLowerCase()));
+});
 </script>
 <template>
   <header class="hero">
     <div>
-      <small>Sezon {{ archive ? '00' : '01' }} / Warcraft III / 3v3 · Podgląd</small>
+      <small>{{
+        archive ? 'PZW+ / Warcraft III / 3v3' : 'Sezon 01 / Warcraft III / 3v3 · Podgląd'
+      }}</small>
       <h1>{{ archive ? 'Historia' : 'Ranking' }}</h1>
     </div>
     <HeroArt />
   </header>
   <section v-if="archive">
-    <small>Mistrzowie sezonu 00</small>
-    <h2>Wiking · Rezun · Maras</h2>
-    <b>3 : 1</b>
+    <p v-if="status" role="status">{{ status }}</p>
+    <template v-else-if="current">
+      <label
+        >Sezon<select v-model="selected" class="max-w-sm mb-5">
+          <option v-for="s in history" :value="s.id" :key="s.id">{{ s.name }}</option>
+        </select></label
+      >
+      <template v-if="current.result"
+        ><small>Mistrzowie / {{ current.name }} · 3 : {{ current.result.losses }}</small>
+        <h2>{{ current.result.team }}</h2>
+        <p>{{ current.result.players.join(' · ') }}</p></template
+      >
+    </template>
   </section>
-  <section>
+  <section v-if="!archive || (!status && current)">
     <div class="max-w-sm mb-5">
       <BaseInput v-model="search" label="Gracz" placeholder="Szukaj gracza…" />
     </div>
@@ -42,7 +100,7 @@ const rows = computed(() =>
         'Klasyfikacja',
       ]"
     >
-      <tr v-for="[place, nick, race, rank, points, games, w, l, ratio, kind] in rows" :key="nick">
+      <tr v-for="[place, nick, race, rank, points, games, w, l, ratio, kind] in rows" :key="place">
         <td :class="{ 'text-[#f9cb65]': kind === 'MMR' }">{{ place }}</td>
         <td>
           <b>{{ nick }}</b>

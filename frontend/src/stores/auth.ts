@@ -1,3 +1,4 @@
+import { settingsSchema, successSchema, type Settings, type SeasonAction } from '@pzw/shared';
 import { activeSeasonSchema, seasonPanelSchema, type CreateSeason } from '@pzw/shared';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
@@ -100,7 +101,7 @@ export const useAuth = defineStore('auth', () => {
   async function adminRequest<T>(
     path: string,
     schema: { parse: (input: unknown) => T },
-    body?: CreateSeason,
+    body?: CreateSeason | Settings | SeasonAction,
   ): Promise<T> {
     const token = session.value?.token;
     if (!token) throw new Error('Unauthorized');
@@ -113,7 +114,7 @@ export const useAuth = defineStore('auth', () => {
       signal: AbortSignal.timeout(8000),
     });
     if (response.status === 401 && session.value?.token === token) apply(null);
-    if (response.status === 409) throw new Error('active_season');
+    if (response.status === 409) throw new Error(path === 'seasons' ? 'active_season' : 'conflict');
     if (response.status === 400) throw new Error('invalid_season');
     if (!response.ok || session.value?.token !== token) throw new Error('Unavailable');
     return schema.parse(await response.json());
@@ -136,6 +137,10 @@ export const useAuth = defineStore('auth', () => {
   }
 
   return {
+    settings: () => adminRequest('settings', settingsSchema),
+    saveSettings: (data: Settings) => adminRequest('settings', settingsSchema, data),
+    changeSeason: (id: string, data: SeasonAction) =>
+      adminRequest('seasons/' + id, successSchema, data),
     seasonPanel,
     startSeason,
     integrations,

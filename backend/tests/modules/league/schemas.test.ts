@@ -1,5 +1,5 @@
 import { createConnection, Types } from 'mongoose';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   changeSchema,
   enrollmentSchema,
@@ -72,6 +72,19 @@ it('it should require two teams of three distinct players for a league result', 
     })),
   });
   await match.validate();
+  const { Revision } = await import('../../../src/modules/settings/router.js');
+  const read = vi
+    .spyOn(Revision, 'findOne')
+    .mockReturnValue({ sort: vi.fn().mockResolvedValue(null) } as never);
+  try {
+    const fresh = new Match({ ...match.toObject(), rules: undefined });
+    await fresh.validate();
+    expect(fresh.toObject().rules).toEqual({ version: '0', win: 3, bonus: 4, loss: -1 });
+    await fresh.validate();
+    expect(read).toHaveBeenCalledOnce();
+  } finally {
+    read.mockRestore();
+  }
   match.players[0]!.side = 'B';
   await expect(match.validate()).rejects.toThrow('players');
   match.players[0]!.side = 'A';
@@ -162,4 +175,14 @@ it('it should lock qualification settings on a persisted season', () => {
   season.finalists = 12;
   season.minimumGames = 20;
   expect([season.finalists, season.minimumGames]).toEqual([15, 40]);
+});
+
+it('it should isolate season totals and never store a rating in an enrollment', () => {
+  const Entry = db.model('Enrollment', enrollmentSchema);
+  const playerId = new Types.ObjectId();
+  const previous = new Entry({ seasonId: new Types.ObjectId(), playerId, wins: 120, points: 360 });
+  const next = new Entry({ seasonId: new Types.ObjectId(), playerId });
+  expect(previous.wins).toBe(120);
+  expect([next.wins, next.losses, next.points]).toEqual([0, 0, 0]);
+  expect(next.toObject()).not.toHaveProperty('mmr');
 });

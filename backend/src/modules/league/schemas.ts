@@ -1,3 +1,4 @@
+import { matchRules, readSettings } from '../settings/router.js';
 import { Schema } from 'mongoose';
 import { raceSchema } from '@pzw/shared';
 
@@ -25,7 +26,30 @@ export const seasonSchema = new Schema(
   {
     activeSlot: { type: String, enum: ['PZW'], default: 'PZW', required: true, immutable: true },
     name: label,
-    phase: { ...label, enum: ['draft', 'league', 'finals', 'closed'] },
+    phase: { ...label, enum: ['draft', 'league', 'finals', 'closed', 'deleted'] },
+    ranking: {
+      type: [
+        new Schema(
+          {
+            place: number,
+            nick: label,
+            race,
+            rank: label,
+            points: number,
+            wins: number,
+            losses: number,
+          },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+    },
+    result: {
+      type: new Schema({ team: label, players: [String], losses: number }, { _id: false }),
+      default: undefined,
+    },
+    rulesVersion: Number,
+    deletedAt: Date,
     finalists: {
       immutable: true,
       type: Number,
@@ -133,6 +157,10 @@ export const matchSchema = new Schema(
   },
   options,
 );
+matchSchema.pre('validate', async function () {
+  if (this.isNew && !this.rules?.version) this.set('rules', matchRules(await readSettings()));
+});
+
 export const changeSchema = new Schema(
   {
     playerId: id,

@@ -9,7 +9,19 @@ afterEach(() => {
 it.each([null, { name: 'Liga zimowa' }])(
   'it should render home links and only an active season name for %j',
   async (season) => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(season)));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementation(async (path) =>
+          Response.json(
+            path === '/api/community'
+              ? { Twitch: 'https://twitch.tv/test', Discord: '', YouTube: '', Liquipedia: '' }
+              : season,
+          ),
+        ),
+    );
+
     const page = mount(HomePage, {
       global: { stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot/></a>' } } },
     });
@@ -20,6 +32,7 @@ it.each([null, { name: 'Liga zimowa' }])(
     expect(page.get('a[href="/ranking"]').text()).toContain('Gracze');
     expect(page.get('a[href="/statystyki"]').text()).toContain('Rozegrane mecze');
     expect(page.text()).toContain('Najnowszy film');
+    expect(page.get('a[target="_blank"]').attributes('href')).toBe('https://twitch.tv/test');
     page.unmount();
   },
 );

@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
-import { createSeasonSchema, raceSchema, healthSchema } from '../src/index.js';
+import {
+  defaultSettings,
+  settingsSchema,
+  seasonActionSchema,
+  createSeasonSchema,
+  raceSchema,
+  healthSchema,
+} from '../src/index.js';
 
 it('it should reject unknown races and invalid API responses', () => {
   expect(raceSchema.safeParse('Elf').success).toBe(false);
@@ -28,4 +35,28 @@ it.each([
   { mapIds: Array(2).fill('a'.repeat(24)) },
 ])('it should reject invalid season options %j', (options) => {
   expect(createSeasonSchema.safeParse({ name: 'Liga', ...options }).success).toBe(false);
+});
+
+it('it should reject duplicate and out-of-order thresholds, invalid links and graphics', () => {
+  const r = defaultSettings.ranks[0]!;
+  expect(settingsSchema.parse(defaultSettings)).toEqual(defaultSettings);
+  for (const patch of [
+    { ranks: [r, r] },
+    { ranks: [...defaultSettings.ranks].reverse() },
+    { ranks: [{ ...r, image: 'data:image/svg+xml;base64,abc' }] },
+    { bonus: 2.4 },
+    { links: { ...defaultSettings.links, Twitch: 'javascript:test' } },
+  ]) {
+    expect(settingsSchema.safeParse({ ...defaultSettings, ...patch }).success).toBe(false);
+  }
+});
+
+it('it should require three different champions and a valid best of five', () => {
+  const result = { team: 'A', players: ['x', 'y', 'z'], losses: 2 };
+  for (const patch of [{ players: ['x', 'X', 'z'] }, { losses: 3 }, { team: ' ' }]) {
+    expect(
+      seasonActionSchema.safeParse({ action: 'close', result: { ...result, ...patch } }).success,
+    ).toBe(false);
+  }
+  expect(seasonActionSchema.safeParse({ action: 'close', result }).success).toBe(true);
 });

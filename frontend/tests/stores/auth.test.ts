@@ -1,3 +1,4 @@
+import { defaultSettings } from '@pzw/shared';
 import { it, expect, vi, afterEach } from 'vitest';
 import { createPinia } from 'pinia';
 import { useAuth } from '../../src/stores/auth';
@@ -80,5 +81,26 @@ it('it should use the current session to start a season and report a conflict', 
   expect(request).toHaveBeenLastCalledWith(
     '/api/admin/seasons',
     expect.objectContaining({ method: 'POST', body: JSON.stringify(body) }),
+  );
+});
+
+it('it should authorize season transitions and settings updates', async () => {
+  const auth = useAuth(createPinia());
+  auth.session = { role: 'superadmin', expiresAt: Date.now() + 1000, token: 'example' };
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(defaultSettings))
+    .mockResolvedValueOnce(Response.json(defaultSettings))
+    .mockResolvedValueOnce(Response.json({ ok: true }));
+  vi.stubGlobal('fetch', request);
+  await auth.settings();
+  await auth.saveSettings(defaultSettings);
+  await auth.changeSeason('key', { action: 'finals' });
+  expect(request).toHaveBeenLastCalledWith(
+    '/api/admin/seasons/key',
+    expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: 'Bearer example' }),
+    }),
   );
 });

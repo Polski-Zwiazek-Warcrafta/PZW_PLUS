@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
-import type { CreateSeason, SeasonPanel } from '@pzw/shared';
+import BaseDialog from '../components/base/BaseDialog.vue';
+import BaseInput from '../components/base/BaseInput.vue';
+import type { SeasonAction, CreateSeason, SeasonPanel } from '@pzw/shared';
 import { useAuth } from '../stores/auth';
 import BaseButton from '../components/base/BaseButton.vue';
 import SeasonDialog from '../components/shared/SeasonDialog.vue';
@@ -59,6 +61,68 @@ function create() {
   open.value = true;
 }
 
+const missing = computed(() =>
+  Math.max(0, (active.value?.finalists ?? 0) - (panel.value?.players ?? 0)),
+);
+const target = ref<{ id: string; name: string; action: SeasonAction['action'] }>();
+const confirmation = ref('');
+const team = ref('');
+const champions = ref(['', '', '']);
+const losses = ref(0);
+const valid = computed(() =>
+  target.value?.action === 'delete'
+    ? confirmation.value === target.value.name
+    : target.value?.action === 'finals'
+      ? !missing.value
+      : !!team.value.trim() &&
+        champions.value.every((n) => n.trim()) &&
+        new Set(champions.value.map((n) => n.trim().toLowerCase())).size === 3,
+);
+
+function ask(row: { name: string; id: string }, action: SeasonAction['action']) {
+  target.value = { id: row.id, name: row.name, action };
+  confirmation.value = '';
+  error.value = '';
+  team.value = '';
+  champions.value = ['', '', ''];
+  losses.value = 0;
+}
+
+async function confirmChange() {
+  if (!target.value || !valid.value || saving.value) return;
+  saving.value = true;
+  const { id, action } = target.value;
+  try {
+    await auth.changeSeason(
+      id,
+      action === 'delete'
+        ? { action, name: confirmation.value }
+        : action === 'finals'
+          ? { action }
+          : {
+              action,
+              result: { team: team.value, players: champions.value, losses: losses.value },
+            },
+    );
+    target.value = undefined;
+    notice.value =
+      action === 'delete'
+        ? 'Sezon usunięty'
+        : action === 'finals'
+          ? 'Faza ligowa zakończona'
+          : 'Sezon zakończony';
+    await load();
+  } catch (e) {
+    if (e instanceof Error && e.message === 'conflict') {
+      target.value = undefined;
+      notice.value = 'Sprawdź aktualny stan sezonu i liczbę graczy.';
+      await load();
+    } else error.value = 'Nie udało się potwierdzić zmiany. Sprawdź dane i połączenie.';
+  } finally {
+    saving.value = false;
+  }
+}
+
 onMounted(load);
 </script>
 <template>
@@ -66,7 +130,6 @@ onMounted(load);
     <small>{{ active ? active.name + '　 /　 ' : '' }}Panel streamera</small>
     <h1>Sezony</h1>
     <p>Organizacja ligi{{ active ? '　/　' + active.name + ' w toku' : '' }}</p>
-    <b v-if="panel">{{ active ? 1 : 0 }} / 1 aktywny sezon</b>
   </header>
   <section v-if="loading" role="status">Ładowanie sezonu…</section>
   <section v-else-if="!panel">
@@ -96,20 +159,34 @@ onMounted(load);
         </div>
       </div>
       <template v-if="active">
-        <p>TOP 4 od {{ active.minimumGames }} gier</p>
+        <p>
+          TOP 4 od {{ active.minimumGames }} gier<span v-if="active.phase === 'league' && missing">
+            · Do finałów brakuje {{ missing }} z {{ active.finalists }} graczy</span
+          >
+        </p>
         <div class="flex gap-5 flex-wrap">
-          <BaseButton disabled tone="primary" title="Dostępne w kolejnym etapie"
+          <BaseButton
+            v-if="active.phase === 'league'"
+            :disabled="missing > 0"
+            tone="primary"
+            @click="ask(active, 'finals')"
             >Zakończ fazę ligową</BaseButton
-          ><BaseButton disabled title="Dostępne w kolejnym etapie">Usuń sezon</BaseButton>
+          >
+          <BaseButton v-else tone="primary" @click="ask(active, 'close')">Zakończ sezon</BaseButton>
+          <BaseButton @click="ask(active, 'delete')">Usuń sezon</BaseButton>
         </div>
       </template>
       <p v-else>Brak aktywnego sezonu. Ustal zasady kwalifikacji i rozpocznij sezon.</p>
     </section>
     <section class="archive">
       <h2>Zakończone sezony</h2>
-      <div class="archive-row"><span>Nazwa</span><span>Mistrzowie</span><span>Finał</span></div>
+      <div class="archive-row">
+        <span>Nazwa</span><span>Mistrzowie</span><span>Finał</span><span />
+      </div>
       <div v-for="row in panel.closed" :key="row.id" class="archive-row">
-        <b>{{ row.name }}</b><span>—</span><span>—</span>
+        <b>{{ row.name }}</b><span>{{ row.result?.team ?? '—' }}</span
+        ><span>{{ row.result ? '3 : ' + row.result.losses : '—' }}</span
+        ><BaseButton @click="ask(row, 'delete')">Usuń</BaseButton>
       </div>
       <p v-if="!panel.closed?.length">Brak zakończonych sezonów.</p>
     </section>
@@ -145,9 +222,143 @@ onMounted(load);
     @close="open = false"
     @start="start"
   />
+  <BaseDialog
+    v-if="target"
+    class="season-change"
+    :class="target.action"
+    :title="
+      target.action === 'delete'
+        ? 'Usuń sezon'
+        : target.action === 'close'
+          ? 'Zakończ sezon'
+          : 'Zamknąć fazę ligową?'
+    "
+    @close="!saving && (target = undefined)"
+  >
+    <form class="grid gap-8" @submit.prevent="confirmChange">
+      <template v-if="target.action === 'delete'">
+        <p>Usunięcie nie zmieni MMR i dewiacji graczy.</p>
+        <BaseInput
+          label="Wpisz nazwę sezonu, aby potwierdzić"
+          name="confirmation"
+          autocomplete="off"
+          :placeholder="target.name"
+          v-model="confirmation"
+          autofocus
+          required
+        />
+        <strong v-if="confirmation && confirmation !== target.name"
+          >Nazwa sezonu — {{ target.name }}</strong
+        >
+      </template>
+      <template v-else-if="target.action === 'finals'"
+        ><p>Zachowamy klasyfikację i wyłonimy {{ active?.finalists }} finalistów.</p>
+        <p>W kolejnym kroku ułożysz drużyny.</p></template
+      >
+      <template v-else>
+        <small>Mistrzowie / {{ target.name }}</small>
+        <BaseInput name="team" v-model="team" label="Nazwa drużyny" maxlength="80" required />
+        <div class="grid gap-3 sm:grid-cols-3">
+          <BaseInput
+            v-for="(_, i) in champions"
+            :key="i"
+            :label="'Gracz ' + (i + 1)"
+            :model-value="champions[i] ?? ''"
+            @update:model-value="champions[i] = String($event)"
+            maxlength="60"
+            required
+          />
+        </div>
+        <label
+          >Wynik finału BO5<select v-model="losses">
+            <option v-for="n in [0, 1, 2]" :key="n" :value="n">3 : {{ n }}</option>
+          </select></label
+        >
+        <p>Ranking i mistrzowie trafią do historii sezonów.</p>
+      </template>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <div class="flex flex-wrap gap-3 justify-between mt-7">
+        <BaseButton :disabled="saving" @click="target = undefined">Anuluj</BaseButton
+        ><BaseButton
+          type="submit"
+          :disabled="!valid || saving"
+          :busy="saving"
+          :tone="target.action === 'delete' ? 'danger' : 'primary'"
+          >{{
+            target.action === 'delete'
+              ? 'Usuń sezon'
+              : target.action === 'close'
+                ? 'Zakończ sezon'
+                : 'Przejdź do finałów'
+          }}</BaseButton
+        >
+      </div>
+    </form>
+  </BaseDialog>
   <Toast v-if="notice" @close="notice = ''">{{ notice }}</Toast>
 </template>
 <style scoped>
+.season-change :deep(header button) {
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  color: #beaaff;
+  background: #262332;
+}
+.season-change :deep(header) {
+  padding: 0 27px;
+}
+.season-change [role='alert'] {
+  color: #ff9595;
+}
+@media (min-width: 740px) {
+  .season-change.delete form {
+    line-height: 19px;
+    gap: 40px;
+    padding-top: 28px;
+  }
+  .season-change.delete form > div {
+    margin-top: 20px;
+  }
+  .season-change.finals form {
+    gap: 26px;
+  }
+  .season-change.finals form > div {
+    margin-top: 49px;
+  }
+}
+@media (max-width: 740px) {
+  .season-change form button,
+  .season-change form button[type='submit'] {
+    width: 100%;
+  }
+}
+
+.season-change {
+  width: min(610px, 94vw);
+  overflow-wrap: anywhere;
+}
+.season-change form {
+  padding: 24px 3px 6px;
+}
+.season-change :deep(input) {
+  height: 52px;
+  margin-top: 10px;
+}
+.season-change button {
+  height: 46px;
+  width: min(150px, 100%);
+}
+.season-change button[type='submit'] {
+  width: min(277px, 100%);
+}
+.season-change :deep(header) {
+  height: 86px;
+}
+.season-change :deep(h2) {
+  font-size: 24px;
+}
+
 .season-head {
   position: relative;
   line-height: normal;
@@ -158,13 +369,10 @@ onMounted(load);
   line-height: 18px;
 }
 .season-head small,
-.season-head b,
 .current small {
   font-size: 15px;
 }
-.season-head b {
-  color: #beaaff;
-}
+
 .season-head p {
   font-size: 18px;
   color: #a4acbf;
@@ -285,7 +493,7 @@ onMounted(load);
 }
 .archive-row {
   display: grid;
-  grid-template-columns: 24% 46% 30%;
+  grid-template-columns: 1fr 1fr 60px auto;
   padding: 20px 0;
   border-bottom: 1px solid #27272f;
   overflow-wrap: anywhere;
@@ -308,12 +516,6 @@ onMounted(load);
     font-size: 55px;
     line-height: 67px;
     margin: 14px 0 12px;
-  }
-  .season-head b {
-    position: absolute;
-    top: 56px;
-    right: 0;
-    width: 200px;
   }
 }
 @media (max-width: 1300px) {
@@ -354,14 +556,11 @@ onMounted(load);
   .current p {
     max-width: 100%;
   }
-  .season-head b {
-    display: block;
-    margin-top: 10px;
-  }
+
   .archive-row {
     font-size: 13px;
     gap: 6px;
-    grid-template-columns: 1fr 1fr 50px;
+    grid-template-columns: 1fr 1fr 44px auto;
   }
 }
 </style>

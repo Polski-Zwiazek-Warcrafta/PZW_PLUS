@@ -91,18 +91,21 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 - [x] Sprawdzić, czy liczba finalistów pozwala utworzyć pełne trójki i rozegrać finał między dwiema drużynami.
 - [x] W danym momencie tylko jeden aktywny sezon, również podczas finałów. Zablokować start drugiego sezonu także przy równoczesnej próbie dwóch administratorów.
 - [x] Po starcie sezonu zablokować próg gier TOP 4 i liczbę finalistów. Nowe wartości można ustalić przy tworzeniu kolejnego sezonu. Nie zmniejszać automatycznie liczby finalistów.
-- [ ] Każdy gracz może rozegrać dowolną liczbę meczów. Próg gier (domyślnie 40) dotyczy wyłącznie kwalifikacji do TOP 4 MMR.
-- [ ] MMR i dewiację przechowywać na stałe w profilu gracza, niezależnie od sezonów. Utworzenie, zakończenie ani usunięcie sezonu nie resetuje, nie cofa i nie przelicza tych wartości. W nowym sezonie wyzerować gry, W/L i punkty. Gry z poprzednich sezonów nie liczą się do progu TOP 4.
+- [x] Każdy gracz może rozegrać dowolną liczbę meczów. Próg gier (domyślnie 40) dotyczy wyłącznie kwalifikacji do TOP 4 MMR.
+- [x] MMR i dewiację przechowywać na stałe w profilu gracza, niezależnie od sezonów. Utworzenie, zakończenie ani usunięcie sezonu nie resetuje, nie cofa i nie przelicza tych wartości. W nowym sezonie wyzerować gry, W/L i punkty. Gry z poprzednich sezonów nie liczą się do progu TOP 4.
 
 ### Konfiguracja punktacji i rang
 
-- [ ] W Ustawieniach administrator edytuje punktację (standardowo +3, bonus +4, porażka −1) oraz rangi — pełną nazwę, skrót, próg MMR, opcjonalną grafikę z podglądem. Sprawdzić unikalność i kolejność progów. Zachować wersję reguł użytą w meczu.
+- [x] W Ustawieniach administrator edytuje punktację (standardowo +3, bonus +4, porażka −1) oraz rangi — pełną nazwę, skrót, próg MMR, opcjonalną grafikę z podglądem. Sprawdzić unikalność i kolejność progów. Zachować wersję reguł użytą w meczu.
 
 ### Zamykanie i usuwanie sezonów
 
-- [ ] Umożliwić streamerowi otwarcie rozgrywek, zamknięcie fazy ligowej, przeprowadzenie finałów i zakończenie sezonu. Zachować ranking z momentu zamknięcia ligi.
-- [ ] Umożliwić streamerowi usunięcie sezonu, w tym testowego, po potwierdzeniu jego nazwy. Usunąć go z archiwum i statystyk zbiorczych. Zachować konta graczy oraz pozostałe sezony. Sprawdzić, że usunięcie poprzedniego sezonu po rozegraniu meczów w kolejnym pozostawia bieżące MMR i dewiację każdego gracza bez zmian.
-- [ ] Sprawdzić na dwóch sezonach z różnymi progami, że nowy sezon nie zmienia archiwalnych miejsc ani rang.
+- [x] Zablokować zamknięcie ligi w panelu i API, gdy w sezonie jest mniej zawodników niż finalistów (domyślnie 15). Pokazać liczbę brakujących osób. Próg gier do TOP 4 nie ogranicza udziału w finałach.
+- [x] Wymagać dokładnego przepisania nazwy w dialogu usuwania sezonu, również w archiwum. Potwierdzenie sprawdzać też na serwerze.
+
+- [x] Umożliwić streamerowi otwarcie rozgrywek, zamknięcie fazy ligowej, przejście do fazy finałowej i zakończenie sezonu po wpisaniu mistrzów i wyniku BO5. Obsługa turnieju pozostaje w etapie 11. Zachować ranking z momentu zamknięcia ligi.
+- [x] Umożliwić streamerowi usunięcie sezonu, w tym testowego, po potwierdzeniu jego nazwy. Usunąć go z archiwum i statystyk zbiorczych. Zachować konta graczy oraz pozostałe sezony. Sprawdzić, że usunięcie poprzedniego sezonu po rozegraniu meczów w kolejnym pozostawia bieżące MMR i dewiację każdego gracza bez zmian.
+- [x] Sprawdzić na dwóch sezonach z różnymi progami, że nowy sezon nie zmienia archiwalnych miejsc ani rang.
 
 ## Etap 4 — Gracze
 
@@ -276,6 +279,8 @@ dokładnie raz.
       archiwum.
 
 ## Etap 11 — Finały
+
+- [ ] Zastąpić ręczne wpisanie mistrzów i wyniku w zamknięciu sezonu automatycznym podsumowaniem BO5. Wymagać zakończenia turnieju.
 
 ### Składy i zasady turnieju
 

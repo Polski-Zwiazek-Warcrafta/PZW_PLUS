@@ -157,7 +157,9 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 
 ## Etap 6 — Mapy
 
-- [ ] Dodać formularz nazwy mapy i przesyłania zdjęcia z podglądem miniatury.
+- [x] Dodać formularz nazwy mapy i przesyłania zdjęcia z podglądem miniatury. Zdjęcie można dołączyć później.
+- [x] Dodać edycję i usuwanie z potwierdzeniem oraz tymczasowy przycisk „Testuj koło” w Mapach. Próbne losowanie nie zapisuje wyniku i nie zużywa mapy.
+- [ ] Po podłączeniu koła do Lobby usunąć przycisk testowy z biblioteki.
 - [ ] Zarządzać mapami wyłącznie w zakładce Mapy. Wszystkie dodane mapy automatycznie trafiają do losowania. Usunięcie wyklucza mapę z kolejnych losowań bez zmian w istniejących turach i meczach.
 - [ ] Przetestować dodanie i usunięcie mapy w trakcie cyklu. Przy pustej bibliotece zablokować losowanie i pokazać link do zakładki Mapy.
 - [ ] W zakładce Lobby przycisk „Losuj mapę” otwiera dialog z jednym kołem fortuny dla całej tury. Wszystkie lobby tej tury, także dodane później, mają tę samą mapę i miniaturę. Na kartach pokazać nazwę mapy bez dodatkowego oznaczenia wspólnej puli. Wylosowana mapa znika z koła do końca cyklu.

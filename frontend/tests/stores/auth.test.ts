@@ -104,3 +104,28 @@ it('it should authorize season transitions and settings updates', async () => {
     }),
   );
 });
+
+it('it should use authenticated requests to manage the map library', async () => {
+  const auth = useAuth(createPinia());
+  auth.session = { role: 'superadmin', expiresAt: Date.now() + 1000, token: 'example' };
+  const data = { name: 'Map', image: null };
+  const row = { ...data, id: 'a'.repeat(24) };
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json(row))
+    .mockResolvedValueOnce(Response.json(row))
+    .mockResolvedValueOnce(Response.json({ ok: true }));
+  vi.stubGlobal('fetch', request);
+  await auth.maps();
+  await auth.saveMap(data);
+  await auth.saveMap(data, row.id);
+  await auth.removeMap(row.id);
+
+  expect(request.mock.calls.map((args) => args[1].method)).toEqual([
+    'GET',
+    'POST',
+    'PUT',
+    'DELETE',
+  ]);
+});

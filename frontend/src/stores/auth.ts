@@ -1,3 +1,4 @@
+import { leagueMapSchema, type MapInput } from '@pzw/shared';
 import { settingsSchema, successSchema, type Settings, type SeasonAction } from '@pzw/shared';
 import { activeSeasonSchema, seasonPanelSchema, type CreateSeason } from '@pzw/shared';
 import { defineStore } from 'pinia';
@@ -101,7 +102,8 @@ export const useAuth = defineStore('auth', () => {
   async function adminRequest<T>(
     path: string,
     schema: { parse: (input: unknown) => T },
-    body?: CreateSeason | Settings | SeasonAction,
+    body?: CreateSeason | Settings | SeasonAction | MapInput,
+    method = body ? 'POST' : 'GET',
   ): Promise<T> {
     const token = session.value?.token;
     if (!token) throw new Error('Unauthorized');
@@ -110,12 +112,14 @@ export const useAuth = defineStore('auth', () => {
         Authorization: 'Bearer ' + token,
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
-      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+      method,
+      ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(8000),
     });
     if (response.status === 401 && session.value?.token === token) apply(null);
     if (response.status === 409) throw new Error(path === 'seasons' ? 'active_season' : 'conflict');
-    if (response.status === 400) throw new Error('invalid_season');
+    if (response.status === 400)
+      throw new Error(path === 'seasons' ? 'invalid_season' : 'invalid_input');
     if (!response.ok || session.value?.token !== token) throw new Error('Unavailable');
     return schema.parse(await response.json());
   }
@@ -141,6 +145,10 @@ export const useAuth = defineStore('auth', () => {
     saveSettings: (data: Settings) => adminRequest('settings', settingsSchema, data),
     changeSeason: (id: string, data: SeasonAction) =>
       adminRequest('seasons/' + id, successSchema, data),
+    maps: () => adminRequest('maps', leagueMapSchema.array()),
+    saveMap: (data: MapInput, id?: string) =>
+      adminRequest(id ? 'maps/' + id : 'maps', leagueMapSchema, data, id ? 'PUT' : 'POST'),
+    removeMap: (id: string) => adminRequest('maps/' + id, successSchema, undefined, 'DELETE'),
     seasonPanel,
     startSeason,
     integrations,

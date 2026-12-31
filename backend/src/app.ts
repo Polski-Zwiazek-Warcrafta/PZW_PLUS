@@ -1,3 +1,4 @@
+import { mapsRouter } from './modules/maps/router.js';
 import { readSettings, settingsRouter } from './modules/settings/router.js';
 import { publicSeasonRouter, seasonRouter } from './modules/seasons/router.js';
 import { authRouter } from './modules/auth/router.js';
@@ -22,6 +23,7 @@ export function createApp(
     next();
   });
 
+  app.use('/api/admin/maps', express.json({ limit: '1mb' }));
   app.use('/api/admin/settings', express.json({ limit: '6mb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', healthRouter(isDatabaseReady));
@@ -37,6 +39,7 @@ export function createApp(
 
   app.use('/api/seasons', publicSeasonRouter(isDatabaseReady));
   app.use('/api/admin/settings', settingsRouter(isDatabaseReady));
+  app.use('/api/admin/maps', mapsRouter(isDatabaseReady));
   app.use('/api/admin/seasons', seasonRouter(isDatabaseReady));
 
   app.get('/api/admin/integrations', async (_req, res) => {

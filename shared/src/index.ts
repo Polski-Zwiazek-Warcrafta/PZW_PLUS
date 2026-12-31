@@ -150,3 +150,17 @@ export const defaultSettings: Settings = {
     { name: 'Kobold', short: 'KB', threshold: 1000 },
   ],
 };
+
+export const mapInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    image: z
+      .string()
+      .max(950000)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/)
+      .nullable(),
+  })
+  .strict();
+export const leagueMapSchema = mapInputSchema.extend({ id: z.string().regex(/^[a-f0-9]{24}$/) });
+export type MapInput = z.infer<typeof mapInputSchema>;
+export type LeagueMap = z.infer<typeof leagueMapSchema>;

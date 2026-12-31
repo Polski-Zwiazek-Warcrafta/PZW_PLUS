@@ -86,8 +86,22 @@ export const enrollmentSchema = new Schema(
 );
 enrollmentSchema.index({ seasonId: 1, playerId: 1 }, { unique: true });
 
-export const mapSchema = new Schema({ name: label, image: label, archivedAt: Date }, options);
-const mapSnapshot = new Schema({ mapId: id, name: label, image: label }, { _id: false });
+export const mapSchema = new Schema(
+  { name: label, image: { type: String, default: null }, archivedAt: Date },
+  options,
+);
+mapSchema.index(
+  { name: 1 },
+  {
+    unique: true,
+    collation: { locale: 'pl', strength: 2 },
+    partialFilterExpression: { archivedAt: null },
+  },
+);
+const mapSnapshot = new Schema(
+  { mapId: id, name: label, image: { type: String, default: null } },
+  { _id: false },
+);
 export const roundSchema = new Schema(
   { seasonId: id, sequence: number, closedAt: Date, map: mapSnapshot },
   options,

@@ -123,7 +123,7 @@ it('it should keep a round map snapshot independent of the catalog', async () =>
   map.name = 'Renamed';
   await round.validate();
   expect(round.map?.name).toBe('Gnoll Wood');
-  await expect(new MapRecord({ name: 'Missing' }).validate()).rejects.toThrow('image');
+  await expect(new MapRecord({ name: 'No thumbnail' }).validate()).resolves.toBeUndefined();
 });
 
 it('it should accept an unlinked chat signup and reject unsupported platforms', async () => {

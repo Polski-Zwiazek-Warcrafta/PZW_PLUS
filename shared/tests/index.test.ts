@@ -60,3 +60,15 @@ it('it should require three different champions and a valid best of five', () =>
   }
   expect(seasonActionSchema.safeParse({ action: 'close', result }).success).toBe(true);
 });
+
+it('it should accept map names without requiring a thumbnail and reject unsafe media', async () => {
+  const { mapInputSchema } = await import('../src/index.js');
+  expect(mapInputSchema.parse({ name: ' Map ', image: null }).name).toBe('Map');
+  for (const image of [
+    'javascript:x',
+    'data:image/svg+xml;base64,abcd',
+    'data:image/jpeg;base64,/9j/' + 'a'.repeat(950000),
+  ]) {
+    expect(mapInputSchema.safeParse({ name: 'Map', image }).success).toBe(false);
+  }
+});

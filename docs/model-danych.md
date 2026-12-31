@@ -14,12 +14,21 @@ Każdy zapis tworzy nową wersję ustawień. Identyfikator wersji chroni przed n
 
 ## Kolejka i mecze
 
-- Tura należy do sezonu. Zgłoszenie jest odrębne od udziału w sezonie. Przed powiązaniem profilu wystarcza tożsamość z czatu. Po powiązaniu scalanie zgłoszeń odbywa się w obrębie jednej tury.
+- Tura należy do sezonu. Zgłoszenie jest odrębne od udziału w sezonie. Przed powiązaniem profilu wystarcza tożsamość z czatu. Po powiązaniu scalanie zgłoszeń odbywa się w obrębie jednej tury. Zgłoszenie z czatu przechowuje stały identyfikator konta (`externalId`) i login (`handle`), z którego powstaje link. Profil utworzony z takiego zgłoszenia od razu dostaje powiązane konto.
+- Otwarta tura nie ma `closedAt`. W tym czasie API przyjmuje od streamera tylko zamknięcie zapisów. Pierwsze ręczne zgłoszenie bez tury tworzy turę 1 jako zamkniętą. Zgłoszenie nie tworzy udziału w sezonie. Ręczna zmiana rasy, MMR lub dewiacji zapisuje wpis `manual` z wartościami przed i po.
 - Sezon nie przechowuje listy map. Koło korzysta ze wszystkich map z zakładki Mapy (`archivedAt: null`), pomijając identyfikatory wylosowane w bieżącym cyklu. Nowa mapa wchodzi do gry od następnego losowania, a usunięta wypada z puli. Tura przechowuje kopię wybranej mapy, a mecz zachowuje własną kopię. Zmiana nazwy lub archiwizacja mapy nie może usuwać używanego zdjęcia.
 - Lobby wskazuje turę. Zaznaczenia robocze są oddzielone od zatwierdzonych składów. Jedna rezerwacja na zawodnika obowiązuje we wszystkich turach. Podczas edycji utrzymujemy rezerwacje składu i szkicu aż do zatwierdzenia lub anulowania.
-- Jeden mecz ligowy na lobby. Zapis wyniku, aktualizacja profili i udziałów, zużycie zgłoszeń oraz zwolnienie rezerwacji muszą być atomowe. Przed wdrożeniem sprawdzić obsługę transakcji i indeksów częściowych na docelowym MongoDB.
+- Jeden mecz ligowy na lobby. Zapis wyniku, aktualizacja profili i udziałów, zużycie zgłoszeń oraz zwolnienie rezerwacji tworzą jedną operację opisaną w sekcji „Dziennik operacji”. Przed wdrożeniem sprawdzić działanie dziennika i indeksów częściowych na docelowym MongoDB.
 - Cofnięcie usuwa wskazanie zwycięzcy i zachowuje mecz. Przeliczenia korzystają z zapisanych reguł i dziennika zmian gracza. Zmiany ręczne, wyniki, cofnięcia i ponowne przeliczenia dopisujemy w kolejności z identyfikatorem administratora. Finały mają oddzielne wyniki bez wpisów rankingowych.
 - Dokumenty bazy są prywatne. Publiczne odpowiedzi i zdarzenia budujemy z jawnie wybranych pól. MMR, dewiacja, konta zewnętrzne i dokładne szanse pozostają po stronie serwera.
+
+## Dziennik operacji
+
+Docelowy serwer MongoDB działa bez repliki, więc nie obsługuje transakcji. Operacja na kilku dokumentach najpierw zapisuje w dzienniku pełny opis zmian, a potem wykonuje zapisy, które można bezpiecznie powtórzyć. Przerwana operacja jest dokańczana z dziennika. Zmiany wykonuje po kolei jedna kolejka w procesie serwera, dlatego API musi działać w jednej instancji.
+
+## Czat Twitcha
+
+Serwer czyta publiczny czat anonimowo. Wystarcza nazwa kanału, bez klucza transmisji, hasła i tokenu. `!join` i `!leave` działają wyłącznie przy otwartych zapisach.
 
 ## Prowadzący i integracje
 

@@ -54,42 +54,12 @@ it('it should edit points, handle conflicts and keep unsaved links separate', as
   page.unmount();
 });
 
-it('it should validate thresholds and insert a rank in descending order', async () => {
-  const page = mount(SettingsPage);
-  await flushPromises();
-  await page.get('.controls button').trigger('click');
-  await page.get('.rank-row button').trigger('click');
-  await page.get('[name=threshold]').setValue(1600);
-  await page.get('dialog form').trigger('submit');
-  expect(page.text()).toContain('malejąco');
-  expect(auth.saveSettings).not.toHaveBeenCalled();
-  await page.get('[name=threshold]').setValue(1850);
-  await page.get('dialog form').trigger('submit');
-  await flushPromises();
-  expect(page.text()).toContain('1850');
-  await page.get('.add').trigger('click');
-  await page.get('[name=name]').setValue('Test');
-  await page.get('[name=short]').setValue('TT');
-  await page.get('[name=threshold]').setValue(1750);
-  await page.get('dialog form').trigger('submit');
-  await flushPromises();
-  expect(page.findAll('.rank-row')[2]?.text()).toContain('Test');
-  page.unmount();
-});
-
-it('it should retry a failed request and reject unsupported artwork', async () => {
+it('it should retry a failed request and leave rank editing to its own page', async () => {
   auth.settings.mockRejectedValueOnce(new Error());
   const page = mount(SettingsPage);
   await flushPromises();
   await page.get('button').trigger('click');
   await flushPromises();
-  await page.get('.controls button').trigger('click');
-  await page.get('.add').trigger('click');
-  const input = page.get('[type=file]');
-  Object.defineProperty(input.element, 'files', {
-    value: [new File(['test'], 'a.txt', { type: 'text/plain' })],
-  });
-  await input.trigger('change');
-  expect(page.text()).toContain('PNG');
+  expect(page.get('.controls').text()).toBe('Punktacja');
   page.unmount();
 });

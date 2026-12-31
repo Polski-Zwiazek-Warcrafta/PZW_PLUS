@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router';
 import { it, expect, vi } from 'vitest';
 import LeagueLayout from '../../src/layouts/LeagueLayout.vue';
 import { makeRouter } from '../../src/router';
+import { useLobby } from '../../src/stores/lobby';
 
 it('it should show one navigation menu and close the mobile drawer after selecting a page', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
@@ -64,4 +65,22 @@ it('it should open the login dialog and enter seasons after a successful login',
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
     vi.unstubAllGlobals();
   }
+});
+
+it('it should lock the navigation while the streamer listens for signups', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+  const router = makeRouter(createMemoryHistory());
+  const pinia = createPinia();
+  const wrapper = mount(LeagueLayout, {
+    global: { plugins: [pinia, router], stubs: { ApiStatus: true } },
+  });
+  await router.isReady();
+  expect(wrapper.get('aside').attributes('inert')).toBeUndefined();
+  Object.defineProperty(useLobby(pinia), 'locked', { value: true });
+  wrapper.vm.$forceUpdate();
+  await flushPromises();
+  expect(wrapper.get('aside').attributes('inert')).toBeDefined();
+  expect(wrapper.get('.mobile').attributes('disabled')).toBeDefined();
+  wrapper.unmount();
+  vi.unstubAllGlobals();
 });

@@ -1,9 +1,16 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { createMemoryHistory } from 'vue-router';
-import { it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import App from '../../src/App.vue';
 import { makeRouter } from '../../src/router';
+
+// Compiling every lazy page is slow on a busy computer and is not what these tests measure.
+beforeAll(async () => {
+  const pages = import.meta.glob('../../src/pages/*.vue');
+
+  await Promise.all(Object.values(pages).map((load) => load()));
+}, 60000);
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -45,7 +52,7 @@ it('it should display the selected page and reserve the gallery for its own rout
   const links = wrapper
     .findAll('nav a')
     .map((link) => [link.text(), link.attributes('href')!] as const);
-  expect(links[7]?.[0]).toBe('Sezony');
+  expect(links[8]?.[0]).toBe('Sezony');
   for (const [title, path] of links) {
     await router.push(path);
     await flushPromises();
@@ -68,6 +75,6 @@ it('it should redirect player previews away from streamer pages', async () => {
   await router.push('/sezony');
   await flushPromises();
   expect(router.currentRoute.value.path).toBe('/');
-  expect(wrapper.findAll('nav a')).toHaveLength(7);
+  expect(wrapper.findAll('nav a')).toHaveLength(8);
   wrapper.unmount();
 });

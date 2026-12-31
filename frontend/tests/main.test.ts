@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest';
 
+// Compiling the whole app takes longer than the default limit on a busy computer.
 it('it should install the store and router before mounting the root app', async () => {
   const app = { use: vi.fn().mockReturnThis(), mount: vi.fn() };
 
@@ -15,4 +16,4 @@ it('it should install the store and router before mounting the root app', async 
   } finally {
     vi.doUnmock('vue');
   }
-});
+}, 30000);

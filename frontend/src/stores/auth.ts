@@ -1,15 +1,49 @@
-import { leagueMapSchema, type MapInput } from '@pzw/shared';
-import { settingsSchema, successSchema, type Settings, type SeasonAction } from '@pzw/shared';
-import { activeSeasonSchema, seasonPanelSchema, type CreateSeason } from '@pzw/shared';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import {
-  channelsSchema,
+  activeSeasonSchema,
+  adminPlayerSchema,
+  adminRankingSchema,
+  adminTiersSchema,
+  channelSchema,
+  leagueMapSchema,
+  matchListSchema,
+  playerChangeSchema,
+  seasonPanelSchema,
   sessionSchema,
-  adminPlayersSchema,
+  settingsSchema,
+  successSchema,
+  type CreateSeason,
   type Credentials,
+  type MapInput,
+  type PlayerInput,
+  type SeasonAction,
   type Session,
+  type Settings,
+  type Side,
 } from '@pzw/shared';
+
+// Refusals the screens explain. Any other conflict means that the data changed in the meantime.
+const reasons = new Set([
+  'active_lobbies',
+  'editing',
+  'full',
+  'incomplete',
+  'listening',
+  'missing_lobby',
+  'missing_map',
+  'missing_match',
+  'missing_player',
+  'missing_signup',
+  'no_league_season',
+  'no_maps',
+  'no_round',
+  'not_queued',
+  'paused',
+  'stale_lobby',
+  'stale_match',
+  'taken',
+]);
 
 async function authRequest(path: string, credentials?: Credentials) {
   return fetch('/api/auth/' + path, {
@@ -102,7 +136,7 @@ export const useAuth = defineStore('auth', () => {
   async function adminRequest<T>(
     path: string,
     schema: { parse: (input: unknown) => T },
-    body?: CreateSeason | Settings | SeasonAction | MapInput,
+    body?: object,
     method = body ? 'POST' : 'GET',
   ): Promise<T> {
     const token = session.value?.token;
@@ -117,7 +151,13 @@ export const useAuth = defineStore('auth', () => {
       signal: AbortSignal.timeout(8000),
     });
     if (response.status === 401 && session.value?.token === token) apply(null);
-    if (response.status === 409) throw new Error(path === 'seasons' ? 'active_season' : 'conflict');
+    if (response.status === 409 || response.status === 404) {
+      const reason = await response.json().catch(() => null);
+      if (reasons.has(reason?.error)) throw new Error(reason.error);
+    }
+    if (response.status === 409) {
+      throw new Error(path === 'seasons' ? 'active_season' : 'conflict');
+    }
     if (response.status === 400)
       throw new Error(path === 'seasons' ? 'invalid_season' : 'invalid_input');
     if (!response.ok || session.value?.token !== token) throw new Error('Unavailable');
@@ -132,26 +172,46 @@ export const useAuth = defineStore('auth', () => {
     return adminRequest('seasons', activeSeasonSchema, data);
   }
 
-  function players() {
-    return adminRequest('players', adminPlayersSchema);
-  }
-
-  function integrations() {
-    return adminRequest('integrations', channelsSchema);
+  function setWinner(id: string, winner: Side | null) {
+    return adminRequest(
+      'matches/' + id + '/winner',
+      matchListSchema,
+      winner ? { winner } : undefined,
+      winner ? 'PUT' : 'DELETE',
+    );
   }
 
   return {
+    adminRequest,
     settings: () => adminRequest('settings', settingsSchema),
     saveSettings: (data: Settings) => adminRequest('settings', settingsSchema, data),
     changeSeason: (id: string, data: SeasonAction) =>
       adminRequest('seasons/' + id, successSchema, data),
+    tiers: () => adminRequest('tiers', adminTiersSchema),
     maps: () => adminRequest('maps', leagueMapSchema.array()),
     saveMap: (data: MapInput, id?: string) =>
       adminRequest(id ? 'maps/' + id : 'maps', leagueMapSchema, data, id ? 'PUT' : 'POST'),
     removeMap: (id: string) => adminRequest('maps/' + id, successSchema, undefined, 'DELETE'),
     seasonPanel,
     startSeason,
-    integrations,
+    integrations: () => adminRequest('integrations', channelSchema.array()),
+    connectChannel: (channel: string) =>
+      adminRequest('integrations/twitch', channelSchema.array(), { channel }, 'PUT'),
+    disconnectChannel: () =>
+      adminRequest('integrations/twitch', channelSchema.array(), undefined, 'DELETE'),
+    ranking: () => adminRequest('ranking', adminRankingSchema),
+    matches: () => adminRequest('matches', matchListSchema),
+    setWinner,
+    players: () => adminRequest('players', adminPlayerSchema.array()),
+    savePlayer: (data: PlayerInput, id?: string) =>
+      adminRequest(
+        id ? 'players/' + id : 'players',
+        adminPlayerSchema.array(),
+        data,
+        id ? 'PUT' : 'POST',
+      ),
+    playerChanges: (id: string) =>
+      adminRequest('players/' + id + '/changes', playerChangeSchema.array()),
     session,
     authenticated,
     pending,
@@ -159,6 +219,5 @@ export const useAuth = defineStore('auth', () => {
     restore,
     login,
     logout,
-    players,
   };
 });

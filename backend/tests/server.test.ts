@@ -1,5 +1,11 @@
 import { it, expect, vi } from 'vitest';
 const server = vi.hoisted(() => ({ listen: vi.fn(), close: vi.fn() }));
+const chat = vi.hoisted(() => ({
+  resume: vi.fn(),
+  handle: vi.fn(),
+  onCommand: vi.fn(),
+  disconnect: vi.fn(),
+}));
 const db = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }));
 
 vi.mock('../src/config.js', () => ({
@@ -8,9 +14,17 @@ vi.mock('../src/config.js', () => ({
 
 vi.mock('../src/app.js', () => ({ createApp: () => server }));
 
+vi.mock('../src/modules/auth/router.js', () => ({ ownerId: 'owner' }));
+
+vi.mock('../src/modules/integrations/router.js', () => ({ resumeChat: chat.resume }));
+
+vi.mock('../src/modules/integrations/twitch.js', () => ({ chat }));
+
+vi.mock('../src/modules/lobby/chat.js', () => ({ handleCommand: chat.handle }));
+
 vi.mock('mongoose', () => ({ default: db }));
 
-it('it should start the local API and cancel pending database retries on shutdown', async () => {
+it('it should start the local API, join the saved chat and cancel pending database retries on shutdown', async () => {
   vi.useFakeTimers();
 
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -25,14 +39,20 @@ it('it should start the local API and cancel pending database retries on shutdow
     server.listen.mock.calls[0]![2]();
     await vi.advanceTimersByTimeAsync(30000);
     expect(db.connect).toHaveBeenCalledTimes(2);
+    expect(chat.onCommand).toHaveBeenCalledWith(chat.handle);
+    expect(chat.resume).not.toHaveBeenCalled();
+    db.connect.mockResolvedValue(undefined);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(chat.resume).toHaveBeenCalledWith('owner');
     const stop = signals.mock.calls.find(
       ([event]) => event === 'SIGTERM',
     )![1] as () => Promise<void>;
     await stop();
     await vi.advanceTimersByTimeAsync(30000);
-    expect(db.connect).toHaveBeenCalledTimes(2);
+    expect(db.connect).toHaveBeenCalledTimes(3);
     expect(db.disconnect).toHaveBeenCalledOnce();
     expect(server.close).toHaveBeenCalledOnce();
+    expect(chat.disconnect).toHaveBeenCalledOnce();
   } finally {
     for (const [event, listener] of signals.mock.calls) {
       if (event === 'SIGINT' || event === 'SIGTERM') process.off(event, listener);

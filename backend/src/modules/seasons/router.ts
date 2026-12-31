@@ -2,7 +2,9 @@ import { readSettings } from '../settings/router.js';
 import { freezeStandings } from './standings.js';
 import { archiveSchema, seasonActionSchema } from '@pzw/shared';
 import { playerSchema } from '../league/schemas.js';
-import { Router } from 'express';
+import { exclusive } from '../../db/journal.js';
+import { Lobby, Reservation } from '../league/models.js';
+import { Router, type Request, type Response } from 'express';
 import { model } from 'mongoose';
 import { createSeasonSchema, activeSeasonSchema, seasonPanelSchema } from '@pzw/shared';
 import { seasonSchema, enrollmentSchema, matchSchema } from '../league/schemas.js';
@@ -11,7 +13,7 @@ export const Season = model('Season', seasonSchema);
 
 export const Player = model('Player', playerSchema);
 export const Enrollment = model('Enrollment', enrollmentSchema);
-const Match = model('Match', matchSchema);
+export const Match = model('Match', matchSchema);
 
 export function publicSeasonRouter(ready: () => boolean) {
   const router = Router();
@@ -98,7 +100,10 @@ export function seasonRouter(ready: () => boolean) {
     );
   });
 
-  router.post('/:id', async (req, res) => {
+  // Shares the queue with lobby and result changes, so a phase never changes in the middle of one.
+  router.post('/:id', (req, res) => exclusive(() => changePhase(req, res)));
+
+  async function changePhase(req: Request<{ id: string }>, res: Response) {
     const id = req.params.id;
     const parsed = seasonActionSchema.safeParse(req.body);
     if (!/^[a-f0-9]{24}$/.test(id) || !parsed.success) {
@@ -115,6 +120,7 @@ export function seasonRouter(ready: () => boolean) {
       return;
     }
     const filter = { _id: id, phase: season.phase };
+    const activeLobbies = { state: { $in: ['draft', 'playing'] as ('draft' | 'playing')[] } };
     let update;
     if (action.action === 'delete') {
       if (action.name !== season.name) {
@@ -132,6 +138,10 @@ export function seasonRouter(ready: () => boolean) {
     } else {
       if (season.phase !== 'league') {
         res.sendStatus(409);
+        return;
+      }
+      if (await Lobby.exists(activeLobbies)) {
+        res.status(409).json({ error: 'active_lobbies' });
         return;
       }
       const entries = await Enrollment.find({ seasonId: id });
@@ -170,8 +180,12 @@ export function seasonRouter(ready: () => boolean) {
       res.sendStatus(409);
       return;
     }
+    if (action.action === 'delete' && season.phase === 'league') {
+      await Lobby.updateMany(activeLobbies, { $set: { state: 'cancelled' } });
+      await Reservation.deleteMany({});
+    }
     res.json({ ok: true });
-  });
+  }
 
   router.post('/', async (req, res) => {
     const parsed = createSeasonSchema.safeParse(req.body);

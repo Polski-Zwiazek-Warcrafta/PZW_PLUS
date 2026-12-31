@@ -13,15 +13,6 @@ export const sessionSchema = z.object({
 });
 export type Session = z.infer<typeof sessionSchema>;
 export const publicPlayerSchema = z.object({ nick: z.string(), race: raceSchema });
-export const adminPlayersSchema = z.array(
-  publicPlayerSchema.extend({ mmr: z.number(), deviation: z.number(), platform: z.string() }),
-);
-export type AdminPlayer = z.infer<typeof adminPlayersSchema>[number];
-export const channelsSchema = z.array(
-  z.object({ platform: z.enum(['twitch', 'youtube']), channelId: z.string() }),
-);
-export type Channel = z.infer<typeof channelsSchema>[number];
-
 export const createSeasonSchema = z
   .object({
     name: z
@@ -143,11 +134,19 @@ export const defaultSettings: Settings = {
   loss: -1,
   links: { Twitch: '', YouTube: '', Discord: '', Liquipedia: '' },
   ranks: [
-    { name: 'Blademaster', short: 'BM', threshold: 1800 },
-    { name: 'Rifleman', short: 'RF', threshold: 1600 },
-    { name: 'Sorceress', short: 'SR', threshold: 1400 },
-    { name: 'Peon', short: 'PE', threshold: 1200 },
-    { name: 'Kobold', short: 'KB', threshold: 1000 },
+    { name: 'PL+', short: 'PL+', threshold: 2000 },
+    { name: 'PL', short: 'PL', threshold: 1800 },
+    { name: 'Blademaster+', short: 'BM+', threshold: 1700 },
+    { name: 'Blademaster', short: 'BM', threshold: 1600 },
+    { name: 'Rifleman+', short: 'RF+', threshold: 1500 },
+    { name: 'Rifleman', short: 'RF', threshold: 1400 },
+    { name: 'Sorceress+', short: 'SR+', threshold: 1300 },
+    { name: 'Sorceress', short: 'SR', threshold: 1200 },
+    { name: 'Peon+', short: 'PE+', threshold: 1100 },
+    { name: 'Peon', short: 'PE', threshold: 1000 },
+    { name: 'Kobold+', short: 'KB+', threshold: 850 },
+    { name: 'Kobold', short: 'KB', threshold: 700 },
+    { name: 'MU', short: 'MU', threshold: 0 },
   ],
 };
 
@@ -164,3 +163,265 @@ export const mapInputSchema = z
 export const leagueMapSchema = mapInputSchema.extend({ id: z.string().regex(/^[a-f0-9]{24}$/) });
 export type MapInput = z.infer<typeof mapInputSchema>;
 export type LeagueMap = z.infer<typeof leagueMapSchema>;
+
+// PZW rating limits: the deviation never drops below 80. The upper bounds only catch typing errors.
+export const playerInputSchema = z
+  .object({
+    nick: z.string().trim().min(1).max(60),
+    race: raceSchema,
+    mmr: z.number().min(0).max(10000),
+    deviation: z.number().min(80).max(1000),
+  })
+  .strict();
+export type PlayerInput = z.infer<typeof playerInputSchema>;
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/);
+const signupPlatformSchema = z.enum(['manual', 'twitch', 'youtube']);
+const seasonStats = {
+  games: z.number().int().nonnegative(),
+  winRatio: z.number().int().min(0).max(100).nullable(),
+};
+// The public queue. Ratings, profiles and account links belong only to the admin variant below.
+export const publicSignupSchema = z.object({
+  id: objectId,
+  nick: z.string(),
+  platform: signupPlatformSchema,
+  isNew: z.boolean(),
+  lobby: z.number().int().positive().nullable(),
+  ...seasonStats,
+});
+export type PublicSignup = z.infer<typeof publicSignupSchema>;
+export const adminSignupSchema = publicSignupSchema.extend({
+  link: z.string().nullable(),
+  player: playerInputSchema.nullable(),
+});
+export type AdminSignup = z.infer<typeof adminSignupSchema>;
+
+export const sideSchema = z.enum(['A', 'B']);
+export type Side = z.infer<typeof sideSchema>;
+export const balanceSchema = z.object({
+  level: z.enum(['even', 'light', 'heavy']),
+  side: sideSchema.nullable(),
+});
+export type Balance = z.infer<typeof balanceSchema>;
+// The image is a link, so the polled lobby never carries the picture itself.
+const roundMapSchema = z.object({ id: objectId, name: z.string(), image: z.string().nullable() });
+export type RoundMap = z.infer<typeof roundMapSchema>;
+const squadPlayerSchema = publicPlayerSchema.extend({ rank: z.string() });
+export type SquadPlayer = z.infer<typeof squadPlayerSchema>;
+const lobbyCardSchema = z.object({
+  id: objectId,
+  number: z.number().int().positive(),
+  round: z.number().int().positive(),
+  paused: z.boolean(),
+  map: roundMapSchema.nullable(),
+  balance: balanceSchema,
+  teamA: z.array(squadPlayerSchema),
+  teamB: z.array(squadPlayerSchema),
+});
+export type PublicLobbyCard = z.infer<typeof lobbyCardSchema>;
+const ratedPlayerSchema = squadPlayerSchema.extend({ id: objectId, mmr: z.number() });
+export type RatedPlayer = z.infer<typeof ratedPlayerSchema>;
+const adminLobbyCardSchema = lobbyCardSchema.extend({
+  teamA: z.array(ratedPlayerSchema),
+  teamB: z.array(ratedPlayerSchema),
+  points: z.object({ win: z.number(), loss: z.number() }),
+});
+export type AdminLobbyCard = z.infer<typeof adminLobbyCardSchema>;
+const candidateSchema = z.object({
+  signupId: objectId.nullable(),
+  playerId: objectId.nullable(),
+  nick: z.string(),
+  platform: signupPlatformSchema,
+  race: raceSchema.nullable(),
+  mmr: z.number().nullable(),
+  selected: z.boolean(),
+  takenBy: z.number().int().positive().nullable(),
+  ...seasonStats,
+});
+export type Candidate = z.infer<typeof candidateSchema>;
+const editorSchema = z.object({
+  id: objectId,
+  number: z.number().int().positive(),
+  round: z.number().int().positive(),
+  isNew: z.boolean(),
+  map: roundMapSchema.nullable(),
+  candidates: z.array(candidateSchema),
+  teamA: z.array(ratedPlayerSchema),
+  teamB: z.array(ratedPlayerSchema),
+  balance: balanceSchema.nullable(),
+});
+export type SquadEditor = z.infer<typeof editorSchema>;
+export const chatStatusSchema = z.enum(['off', 'connecting', 'connected', 'missing']);
+export type ChatStatus = z.infer<typeof chatStatusSchema>;
+
+export const publicLobbySchema = z.object({
+  season: z.object({ name: z.string(), phase: z.enum(['league', 'finals']) }).nullable(),
+  round: z
+    .object({
+      sequence: z.number().int().positive(),
+      open: z.boolean(),
+      map: roundMapSchema.nullable(),
+    })
+    .nullable(),
+  signups: z.array(publicSignupSchema),
+  lobbies: z.array(lobbyCardSchema),
+});
+export type PublicLobby = z.infer<typeof publicLobbySchema>;
+export const adminLobbySchema = publicLobbySchema.extend({
+  signups: z.array(adminSignupSchema),
+  lobbies: z.array(adminLobbyCardSchema),
+  editor: editorSchema.nullable(),
+  chat: chatStatusSchema,
+});
+export type AdminLobby = z.infer<typeof adminLobbySchema>;
+export const selectionSchema = z.object({ playerId: objectId, selected: z.boolean() }).strict();
+export type Selection = z.infer<typeof selectionSchema>;
+export const approvalSchema = z.object({ accept: z.boolean() }).strict();
+export type Approval = z.infer<typeof approvalSchema>;
+export const winnerSchema = z.object({ winner: sideSchema }).strict();
+export type Winner = z.infer<typeof winnerSchema>;
+export const wheelMapSchema = z.object({ id: objectId, name: z.string() });
+export type WheelMap = z.infer<typeof wheelMapSchema>;
+
+export const queuePlayerSchema = z.object({
+  id: objectId,
+  nick: z.string(),
+  platform: signupPlatformSchema,
+  queued: z.boolean(),
+  ...seasonStats,
+});
+export type QueuePlayer = z.infer<typeof queuePlayerSchema>;
+export const linkInputSchema = z.object({ playerId: objectId }).strict();
+export const signupInputSchema = z.union([
+  linkInputSchema,
+  z.object({ player: playerInputSchema }).strict(),
+]);
+export type SignupInput = z.infer<typeof signupInputSchema>;
+
+const tierPlayerSchema = publicPlayerSchema.extend({ id: objectId });
+const tierSchema = rankSchema
+  .pick({ name: true, short: true, image: true })
+  .strip()
+  .extend({ players: z.array(tierPlayerSchema) });
+// Thresholds and ratings stay hidden from players, so the public variant carries neither.
+export const publicTiersSchema = z.object({
+  season: z.string().nullable(),
+  tiers: z.array(tierSchema),
+});
+export type PublicTiers = z.infer<typeof publicTiersSchema>;
+export const adminTiersSchema = publicTiersSchema.extend({
+  tiers: z.array(
+    tierSchema.extend({ players: z.array(tierPlayerSchema.extend({ mmr: z.number() })) }),
+  ),
+});
+export type AdminTiers = z.infer<typeof adminTiersSchema>;
+
+const accountPlatformSchema = z.enum(['twitch', 'youtube']);
+export const channelSchema = z.object({
+  platform: accountPlatformSchema,
+  channel: z.string(),
+  status: chatStatusSchema,
+});
+export type Channel = z.infer<typeof channelSchema>;
+// Accepts a login, an @login or a pasted channel address.
+export const channelInputSchema = z
+  .object({
+    channel: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .transform((value) => value.replace(/^(https?:\/\/)?(www\.|m\.)?twitch\.tv\//, ''))
+      .transform((value) => value.replace(/^@/, '').replace(/[/?#].*$/, ''))
+      .pipe(z.string().regex(/^[a-z0-9_]{3,25}$/)),
+  })
+  .strict();
+export type ChannelInput = z.infer<typeof channelInputSchema>;
+
+export const adminPlayerSchema = playerInputSchema.extend({
+  id: objectId,
+  accounts: z.array(
+    z.object({ platform: accountPlatformSchema, handle: z.string(), url: z.string() }),
+  ),
+});
+export type AdminPlayer = z.infer<typeof adminPlayerSchema>;
+const profileStateSchema = z.object({ race: raceSchema, mmr: z.number(), deviation: z.number() });
+export const playerChangeSchema = z.object({
+  id: objectId,
+  date: z.string(),
+  before: profileStateSchema,
+  after: profileStateSchema,
+});
+export type PlayerChange = z.infer<typeof playerChangeSchema>;
+
+const standingSchema = publicPlayerSchema.extend({
+  id: objectId.nullable(),
+  place: z.number().int().positive(),
+  rank: z.string(),
+  points: z.number(),
+  wins: z.number().int(),
+  losses: z.number().int(),
+  form: z.array(z.boolean()).max(10),
+  kind: z.enum(['MMR', 'PKT']),
+});
+export type Standing = z.infer<typeof standingSchema>;
+export const publicRankingSchema = z.object({
+  season: z.string().nullable(),
+  finalists: z.number().int(),
+  // Abbreviations from the highest rank down. They give every rank its colour.
+  ranks: z.array(z.string()),
+  rows: z.array(standingSchema),
+});
+export type PublicRanking = z.infer<typeof publicRankingSchema>;
+const adminStandingSchema = standingSchema.extend({
+  mmr: z.number().nullable(),
+  deviation: z.number().nullable(),
+});
+export type AdminStanding = z.infer<typeof adminStandingSchema>;
+export const adminRankingSchema = publicRankingSchema.extend({
+  rows: z.array(adminStandingSchema),
+});
+export const profileSchema = z.object({
+  season: z.string(),
+  player: standingSchema,
+  matches: z.array(
+    z.object({ number: z.number().int(), map: z.string(), won: z.boolean(), points: z.number() }),
+  ),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+const ratingSchema = z.object({ mmr: z.number(), deviation: z.number() });
+export const leagueMatchSchema = z.object({
+  id: objectId,
+  number: z.number().int().positive(),
+  round: z.number().int().positive(),
+  lobby: z.number().int().positive(),
+  map: z.string(),
+  date: z.string(),
+  winner: sideSchema.nullable(),
+  players: z.array(
+    publicPlayerSchema.extend({
+      side: sideSchema,
+      points: z.number(),
+      before: ratingSchema,
+      after: ratingSchema,
+    }),
+  ),
+});
+export type LeagueMatch = z.infer<typeof leagueMatchSchema>;
+export const matchListSchema = z.object({
+  season: z.string().nullable(),
+  // Results can change only while the league phase is open. Later the ranking is frozen.
+  editable: z.boolean(),
+  matches: z.array(leagueMatchSchema),
+});
+export type MatchList = z.infer<typeof matchListSchema>;
+// Everyone may read the history, but ratings before and after a match stay with the streamer.
+export const publicMatchListSchema = matchListSchema.pick({ season: true }).extend({
+  matches: z.array(
+    leagueMatchSchema.omit({ round: true, players: true }).extend({
+      players: z.array(leagueMatchSchema.shape.players.element.omit({ before: true, after: true })),
+    }),
+  ),
+});
+export type PublicMatchList = z.infer<typeof publicMatchListSchema>;

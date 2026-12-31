@@ -29,3 +29,13 @@ it.each(['Anuluj', '×', 'Usuń'])(
     expect(modal.emitted(label === 'Usuń' ? 'close' : 'confirm')).toBeUndefined();
   },
 );
+
+it('it should support a primary action and a busy state', () => {
+  const modal = mount(ConfirmDialog, {
+    props: { title: 'Reset', action: 'Wyczyść', tone: 'primary', busy: true },
+  });
+  const [cancel, confirm] = modal.findAll('.actions button');
+  expect(cancel?.attributes('disabled')).toBeDefined();
+  expect(confirm?.classes()).toContain('primary');
+  expect(confirm?.attributes('aria-busy')).toBe('true');
+});

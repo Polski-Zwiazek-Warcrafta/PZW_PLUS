@@ -1,9 +1,21 @@
+import { lobbyRouter, publicLobbyRouter } from './modules/lobby/router.js';
+import { signupsOpen } from './modules/lobby/state.js';
+import { tiersRouter } from './modules/tiers/router.js';
 import { mapsRouter } from './modules/maps/router.js';
 import { readSettings, settingsRouter } from './modules/settings/router.js';
 import { publicSeasonRouter, seasonRouter } from './modules/seasons/router.js';
 import { authRouter } from './modules/auth/router.js';
-import { listChannels } from './modules/integrations/schema.js';
-import { channelsSchema, type Credentials } from '@pzw/shared';
+import { integrationsRouter } from './modules/integrations/router.js';
+import { matchesRouter, publicMatchesRouter } from './modules/matches/router.js';
+import { playersRouter } from './modules/players/router.js';
+import { rankingRouter } from './modules/ranking/router.js';
+import {
+  adminRankingSchema,
+  adminTiersSchema,
+  publicRankingSchema,
+  publicTiersSchema,
+  type Credentials,
+} from '@pzw/shared';
 import express from 'express';
 import { createServer } from 'node:http';
 import { healthRouter } from './modules/health/router.js';
@@ -13,7 +25,7 @@ export function createApp(
   isDatabaseReady: () => boolean,
   admin?: Credentials,
   secureCookies = false,
-  readChannels: (ownerId: string) => Promise<unknown> = listChannels,
+  isListening: () => Promise<boolean> = signupsOpen,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -37,18 +49,30 @@ export function createApp(
     res.json((await readSettings()).links);
   });
 
+  // While signups are open the only write allowed to the streamer is closing them.
+  app.use('/api/admin', async (req, res, next) => {
+    const allowed = ['GET', 'HEAD'].includes(req.method) || req.path === '/lobby/close';
+    if (allowed || !isDatabaseReady() || !(await isListening())) {
+      next();
+      return;
+    }
+    res.status(409).json({ error: 'listening' });
+  });
+
+  app.use('/api/lobby', publicLobbyRouter(isDatabaseReady));
+  app.use('/api/admin/lobby', lobbyRouter(isDatabaseReady));
+  app.use('/api/admin/players', playersRouter(isDatabaseReady));
+  app.use('/api/matches', publicMatchesRouter(isDatabaseReady));
+  app.use('/api/admin/matches', matchesRouter(isDatabaseReady));
+  app.use('/api/admin/integrations', integrationsRouter(isDatabaseReady));
+  app.use('/api/ranking', rankingRouter(isDatabaseReady, publicRankingSchema));
+  app.use('/api/admin/ranking', rankingRouter(isDatabaseReady, adminRankingSchema));
   app.use('/api/seasons', publicSeasonRouter(isDatabaseReady));
+  app.use('/api/tiers', tiersRouter(isDatabaseReady, publicTiersSchema));
+  app.use('/api/admin/tiers', tiersRouter(isDatabaseReady, adminTiersSchema));
   app.use('/api/admin/settings', settingsRouter(isDatabaseReady));
   app.use('/api/admin/maps', mapsRouter(isDatabaseReady));
   app.use('/api/admin/seasons', seasonRouter(isDatabaseReady));
-
-  app.get('/api/admin/integrations', async (_req, res) => {
-    if (!isDatabaseReady()) {
-      res.sendStatus(503);
-      return;
-    }
-    res.json(channelsSchema.parse(await readChannels(res.locals.ownerId)));
-  });
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

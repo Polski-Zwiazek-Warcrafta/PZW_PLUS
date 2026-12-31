@@ -1,56 +1,122 @@
-import { mount, flushPromises } from '@vue/test-utils';
-import { it, expect, vi, afterEach } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, type Pinia } from 'pinia';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import RankingPage from '../../src/pages/RankingPage.vue';
+import { useAuth } from '../../src/stores/auth';
+import { player, standing, useDialogs } from '../support/data';
 
-it('it should render ranking search results and archive details', async () => {
-  const page = mount(RankingPage);
-  expect(page.text()).not.toMatch(/40 gier|TOP 4|4\/4|TOP 15|1893/);
-  await page.get('input').setValue('rezun');
-  expect(page.findAll('tbody tr')).toHaveLength(1);
-  expect(page.get('tbody').text()).toContain('Rezun');
-  await page.get('input').setValue('unknown');
-  expect(page.text()).toContain('Brak wyników');
+useDialogs();
+
+const second = { ...standing, id: 'b'.repeat(24), place: 2, nick: 'Rezun', kind: 'PKT' };
+const ranking = { season: 'Sezon 01', finalists: 15, ranks: ['BM'], rows: [standing, second] };
+const archive = [
+  {
+    name: 'Winter',
+    id: '1',
+    minimumGames: 12,
+    result: { team: 'Blue', players: ['A', 'B', 'C'], losses: 1 },
+    ranking: [
+      { place: 1, nick: 'Test', race: 'Orki', points: 4, rank: 'King', wins: 12, losses: 0 },
+    ],
+  },
+];
+let pinia: Pinia;
+let answer: (path: string, options?: RequestInit) => Response;
+
+beforeEach(() => {
+  pinia = createPinia();
+  answer = (path) => Response.json(path.endsWith('archive') ? archive : ranking);
+
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue(
-      Response.json([
-        {
-          name: 'Winter',
-          id: '1',
-          minimumGames: 12,
-          result: { team: 'Blue', players: ['A', 'B', 'C'], losses: 1 },
-          ranking: [
-            {
-              place: 1,
-              nick: 'Test',
-              race: 'Orki',
-              points: 4,
-              rank: 'King',
-              wins: 12,
-              losses: 0,
-            },
-          ],
-        },
-      ]),
-    ),
+    vi.fn(async (path: string, options?: RequestInit) => answer(path, options)),
   );
-  await page.setProps({ archive: true });
-  await flushPromises();
-  expect(page.text()).toContain('Mistrzowie');
-  expect(page.text()).toContain('King');
-  expect(page.text()).toContain('100,0%');
-  page.unmount();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('it should show an empty archive without preview players', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([])));
-  const page = mount(RankingPage, { props: { archive: true } });
+async function render(props = {}) {
+  const page = mount(RankingPage, { props, global: { plugins: [pinia] }, attachTo: document.body });
   await flushPromises();
-  expect(page.text()).toContain('Brak zakończonych');
-  expect(page.text()).not.toContain('Wiking');
+  return page;
+}
+
+function signIn() {
+  useAuth(pinia).session = { role: 'superadmin', token: 't', expiresAt: Date.now() + 60000 };
+}
+
+it('it should show the current season without ratings and search it with the shortcut', async () => {
+  const page = await render();
+  expect(fetch).toHaveBeenCalledWith('/api/ranking', expect.anything());
+  expect(page.get('header').text()).toContain('Sezon 01');
+  expect(page.get('thead').text()).toContain('Forma');
+  expect(page.text()).not.toContain('1650');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }));
+  expect(document.activeElement).toBe(page.get('.search input').element);
+  await page.get('.search input').setValue('rez');
+  expect(page.findAll('tbody tr')).toHaveLength(1);
+  await page.get('.search input').setValue('unknown');
+  expect(page.text()).toContain('Brak wyników');
+  page.unmount();
+});
+
+it('it should open a player profile', async () => {
+  const page = await render();
+  await page.get('.nick button').trigger('click');
+  expect(page.get('dialog h2').text()).toBe('Wiking');
+  expect(fetch).toHaveBeenLastCalledWith('/api/ranking/players/' + standing.id, expect.anything());
+  page.unmount();
+});
+
+it('it should let the streamer edit ratings and hide them after the session ends', async () => {
+  signIn();
+  const page = await render();
+  expect(fetch).toHaveBeenCalledWith('/api/admin/ranking', expect.anything());
+  expect(page.get('tbody tr').text()).toContain('1650');
+  answer = (path) => Response.json(path.includes('players') ? [player] : ranking);
+  await page.get('.edit').trigger('click');
+  await page.get('dialog form').trigger('submit');
+  await flushPromises();
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/admin/players/' + standing.id,
+    expect.objectContaining({ method: 'PUT' }),
+  );
+  expect(page.find('dialog').exists()).toBe(false);
+  useAuth(pinia).session = null;
+  await flushPromises();
+  expect(page.text()).not.toContain('1650');
+  page.unmount();
+});
+
+it('it should describe a missing season and retry a failed request', async () => {
+  answer = () => new Response(null, { status: 503 });
+  const page = await render();
+  expect(page.get('[role=alert]').text()).toBe('Nie udało się pobrać rankingu.');
+  answer = () => Response.json({ ...ranking, season: null, rows: [] });
+  await page.get('section button').trigger('click');
+  await flushPromises();
+  expect(page.get('[role=status]').text()).toBe('Ranking pojawi się po rozpoczęciu sezonu.');
+  page.unmount();
+});
+
+it('it should switch to the archive with champions and no recent form', async () => {
+  const page = await render();
+  await page.setProps({ archive: true });
+  await flushPromises();
+  expect(page.text()).toContain('Mistrzowie');
+  expect(page.get('tbody').text()).toContain('King');
+  expect(page.get('tbody').text()).toContain('100,0%');
+  expect(page.get('tbody').text()).toContain('MMR');
+  expect(page.get('thead').text()).not.toContain('Forma');
+  page.unmount();
+});
+
+it('it should show an empty archive without players', async () => {
+  answer = () => Response.json([]);
+  const page = await render({ archive: true });
+  expect(page.text()).toContain('Brak zakończonych sezonów.');
+  expect(page.find('table').exists()).toBe(false);
   page.unmount();
 });

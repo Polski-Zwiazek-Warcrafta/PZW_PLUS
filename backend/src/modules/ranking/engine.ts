@@ -1,4 +1,4 @@
-import type { Settings } from '@pzw/shared';
+import type { Balance, Settings } from '@pzw/shared';
 
 export const BETA = 187.5;
 export const MIN_DEVIATION = 80;
@@ -60,11 +60,16 @@ export function winChance(teamA: Rating[], teamB: Rating[]) {
   return normalCdf(compare(teamA, teamB).gap);
 }
 
-export function balanceMessage(chanceA: number) {
+export function balance(chanceA: number): Balance {
   const chance = Math.max(chanceA, 1 - chanceA);
-  if (chance < 0.55) return 'Można grać';
-  const team = chanceA > 0.5 ? 'Drużyna A' : 'Drużyna B';
-  return `${team} – ${chance < 0.59 ? 'lekka' : 'duża'} przewaga`;
+  if (chance < 0.55) return { level: 'even', side: null };
+  return { level: chance < 0.59 ? 'light' : 'heavy', side: chanceA > 0.5 ? 'A' : 'B' };
+}
+
+export function balanceMessage(chanceA: number) {
+  const { level, side } = balance(chanceA);
+  if (!side) return 'Można grać';
+  return `Drużyna ${side} – ${level === 'light' ? 'lekka' : 'duża'} przewaga`;
 }
 
 export function seasonPoints(chanceA: number, rules: Rules) {

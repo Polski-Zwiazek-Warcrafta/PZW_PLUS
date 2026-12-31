@@ -58,6 +58,10 @@ it('it should require two teams of three distinct players for a league result', 
   const match = new Match({
     seasonId: new Types.ObjectId(),
     lobbyId: new Types.ObjectId(),
+    number: 1,
+    order: 1,
+    round: 1,
+    lobbyNumber: 1,
     playedAt: new Date(),
     map: { mapId: new Types.ObjectId(), name: 'Map', image: 'map.png' },
     rules: { version: '1', win: 3, bonus: 4, loss: -1 },
@@ -140,7 +144,12 @@ it('it should accept an unlinked chat signup and reject unsupported platforms', 
 });
 
 it('it should distinguish draft selections from the confirmed teams', async () => {
-  const lobby = new Lobby({ roundId: new Types.ObjectId(), state: 'draft', selected: [playerId] });
+  const lobby = new Lobby({
+    roundId: new Types.ObjectId(),
+    number: 1,
+    state: 'draft',
+    selected: [playerId],
+  });
   await lobby.validate();
   expect(lobby.selected).toHaveLength(1);
   expect(lobby.teamA).toHaveLength(0);
@@ -155,6 +164,7 @@ it('it should validate both sides of a manual rating change', async () => {
     playerId,
     actorId: new Types.ObjectId(),
     sequence: 1,
+    order: 1,
     kind: 'manual',
     before,
     after: { ...before, mmr: 1550 },

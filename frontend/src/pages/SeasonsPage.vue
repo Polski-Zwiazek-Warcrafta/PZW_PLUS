@@ -108,7 +108,9 @@ async function confirmChange() {
           : 'Sezon zakończony';
     await load();
   } catch (e) {
-    if (e instanceof Error && e.message === 'conflict') {
+    if (e instanceof Error && e.message === 'active_lobbies') {
+      error.value = 'Najpierw zakończ lub usuń aktywne lobby.';
+    } else if (e instanceof Error && e.message === 'conflict') {
       target.value = undefined;
       notice.value = 'Sprawdź aktualny stan sezonu i liczbę graczy.';
       await load();

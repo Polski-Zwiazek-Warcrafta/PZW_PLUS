@@ -1,9 +1,18 @@
 import { once } from 'node:events';
 import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
+import { Lobby, Reservation } from '../../../src/modules/league/models.js';
+import { clearMemory, useMemory } from '../../support/memory.js';
 import { createApp } from '../../../src/app.js';
 import { Season, Enrollment, Player } from '../../../src/modules/seasons/router.js';
+useMemory();
+
 const credentials = { login: 'demo', password: 'fake' };
-const server = createApp(() => true, credentials);
+const server = createApp(
+  () => true,
+  credentials,
+  false,
+  async () => false,
+);
 let url: string;
 let headers: Record<string, string>;
 
@@ -27,6 +36,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+  clearMemory();
   vi.restoreAllMocks();
 });
 
@@ -147,4 +157,34 @@ it('it should serialize a Mongoose championship in the panel and public archive 
   expect(history[0].ranking[0].rank).toEqual('Master');
   expect(JSON.stringify(history)).not.toMatch(/mmr|deviation/i);
   expect(query).toHaveBeenLastCalledWith({ phase: 'closed' }, expect.any(String));
+});
+
+it('it should not start the finals while a lobby is active', async () => {
+  const season = await Season.create({ name: 'Winter', phase: 'league' });
+  const lobby = await Lobby.create({ roundId: season._id, number: 1, state: 'playing' });
+
+  const finals = () =>
+    fetch(url + '/' + season.id, {
+      headers,
+      method: 'POST',
+      body: JSON.stringify({ action: 'finals' }),
+    });
+
+  expect(await (await finals()).json()).toEqual({ error: 'active_lobbies' });
+  await Lobby.updateOne({ _id: lobby._id }, { $set: { state: 'finished' } });
+  expect(await (await finals()).json()).toEqual({ error: 'too_few_players' });
+});
+
+it('it should release players when the running season is deleted', async () => {
+  const season = await Season.create({ name: 'Winter', phase: 'league' });
+  const lobby = await Lobby.create({ roundId: season._id, number: 1, state: 'draft' });
+  await Reservation.create({ playerId: season._id, lobbyId: lobby._id });
+  const response = await fetch(url + '/' + season.id, {
+    headers,
+    method: 'POST',
+    body: JSON.stringify({ action: 'delete', name: 'Winter' }),
+  });
+  expect(response.status).toBe(200);
+  expect((await Lobby.findById(lobby._id))?.state).toBe('cancelled');
+  expect(await Reservation.countDocuments({})).toBe(0);
 });

@@ -9,6 +9,20 @@ PZW+ startuje z pustą bazą. Nie importujemy graczy, meczów ani sezonów z Exc
 
 **Praca w każdym etapie** — sprawdzić odpowiednie widoki w [Figmie](https://www.figma.com/design/fWUgeWlYcMzWK79Fwwx4rI/), dopisać testy po angielsku z tytułami zaczynającymi się od `it should`, uruchomić `npm run check` i odznaczyć zweryfikowane zadania.
 
+## Kolejność prac
+
+Etapy poniżej opisują zakres. Realizujemy go w tej kolejności:
+
+1. Lobby — zapisy i profile (ręcznie), potem składy, balans i losowanie mapy.
+2. Twitch — `!join` i `!leave` w Lobby. Główna droga dodawania graczy to zgłoszenie z czatu i przycisk „Dodaj”.
+3. Wynik meczu — „Wygrana A” i „Wygrana B”.
+4. Gracze — lista, edycja i historia zmian.
+5. Ranking na prawdziwych danych.
+
+YouTube podłączamy na samym końcu. Zgłoszenie z czatu można połączyć z istniejącym graczem, więc jeden gracz może mieć kilka kont.
+
+**Stan prac** — gotowe w kodzie: zapisy i lista zgłoszeń, składy, balans, koło map, wynik meczu, cofanie i korekta wyników, lista graczy z historią zmian, ranking oraz odczyt czatu Twitcha po nazwie kanału, bez klucza transmisji. Sprawdzone testami z atrapami bazy i w przeglądarce na danych przykładowych. Połączenie z czatem Twitcha sprawdzone na żywo, bez prawdziwego `!join`. Widoki odświeżają się co 3 sekundy, Socket.IO nie jest podłączony. Zadania etapów 4–9 odznaczamy po wspólnej próbie na prawdziwej bazie MongoDB i czacie.
+
 ## Etap 1 — Architektura i wygląd aplikacji
 
 Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko do podglądu komponentów. [Model danych](docs/model-danych.md) opisuje schematy przed wdrożeniem modułów.
@@ -49,6 +63,7 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 | ---------- | ---------- |
 | Ranking    | Ranking    |
 | Lobby      | Lobby      |
+| Mecze      | Mecze      |
 | Statystyki | Statystyki |
 | Tier Lista | Tier Lista |
 | Finały     | Finały     |
@@ -56,7 +71,6 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 | Zasady     | Zasady     |
 |            | Sezony     |
 |            | Gracze     |
-|            | Mecze      |
 |            | Mapy       |
 |            | Integracje |
 |            | Ustawienia |
@@ -96,7 +110,7 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 
 ### Konfiguracja punktacji i rang
 
-- [x] W Ustawieniach administrator edytuje punktację (standardowo +3, bonus +4, porażka −1) oraz rangi — pełną nazwę, skrót, próg MMR, opcjonalną grafikę z podglądem. Sprawdzić unikalność i kolejność progów. Zachować wersję reguł użytą w meczu.
+- [x] W Ustawieniach administrator edytuje punktację (standardowo +3, bonus +4, porażka −1) a w Tier Liście rangi — pełną nazwę, skrót, próg MMR, opcjonalną grafikę z podglądem. Sprawdzić unikalność i kolejność progów. Zachować wersję reguł użytą w meczu.
 
 ### Zamykanie i usuwanie sezonów
 
@@ -113,10 +127,10 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 - [ ] Rasy do wyboru — Ludzie, Orki, Nieumarli, Nocne elfy i Random. Używać tych samych nazw w formularzach, tabelach i statystykach.
 - [ ] Dodać listę graczy z wyszukiwaniem po nicku PZW i sortowaniem kolumn.
 - [ ] W zakładce Gracze otwierać formularze „Dodaj” i „Edytuj” w dialogach. Zapisywać nick PZW, rasę, MMR i dewiację w profilu.
-- [ ] Przy ręcznym dodawaniu gracza lub tworzeniu profilu z !join streamer ręcznie wybiera rasę i ustawia początkowy MMR oraz dewiację. Po edycji rasy w profilu natychmiast przeliczyć liczbę i udział procentowy każdej rasy wśród wszystkich graczy oraz w aktualnym TOP N. Win ratio ras liczyć według rasy zapisanej w meczu.
+- [ ] Przy ręcznym dodawaniu gracza lub tworzeniu profilu z !join streamer ręcznie wybiera rasę i ustawia początkowy MMR oraz dewiację. Formularz podpowiada MMR 1000 i dewiację 180 (wartość z arkusza dla 0–20 gier). Po edycji rasy w profilu natychmiast przeliczyć liczbę i udział procentowy każdej rasy wśród wszystkich graczy oraz w aktualnym TOP N. Win ratio ras liczyć według rasy zapisanej w meczu.
 - [ ] Poza aktywnym nasłuchiwaniem streamer może ręcznie edytować rasę, MMR i dewiację gracza niezależnie od siebie. Zachować historię zmian. Każdy gracz ma jedno MMR i jedną dewiację wspólne dla wszystkich ras. Sama zmiana rasy nie zmienia tych wartości.
 - [ ] Pokazać historię ręcznych zmian oraz powiązane konta Twitch i YouTube w szczegółach gracza.
-- [ ] Automatycznie przypisywać rangę według MMR i progów z Ustawień. Przetestować zmianę MMR i edycję progu.
+- [ ] Automatycznie przypisywać rangę według MMR i progów z Tier Listy. Przetestować zmianę MMR i edycję progu.
 
 ## Etap 5 — Silnik rankingowy
 
@@ -163,7 +177,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 - [ ] Zarządzać mapami wyłącznie w zakładce Mapy. Wszystkie dodane mapy automatycznie trafiają do losowania. Usunięcie wyklucza mapę z kolejnych losowań bez zmian w istniejących turach i meczach.
 - [ ] Przetestować dodanie i usunięcie mapy w trakcie cyklu. Przy pustej bibliotece zablokować losowanie i pokazać link do zakładki Mapy.
 - [ ] W zakładce Lobby przycisk „Losuj mapę” otwiera dialog z jednym kołem fortuny dla całej tury. Wszystkie lobby tej tury, także dodane później, mają tę samą mapę i miniaturę. Na kartach pokazać nazwę mapy bez dodatkowego oznaczenia wspólnej puli. Wylosowana mapa znika z koła do końca cyklu.
-- [ ] Po wylosowaniu ostatniej mapy przywrócić przed kolejnym losowaniem wszystkie aktualnie dostępne mapy z zakładki Mapy. Cykl jest wspólny dla wszystkich lobby. Zachować stan koła między meczami i po odświeżeniu strony.
+- [ ] Po wylosowaniu ostatniej mapy przywrócić przed kolejnym losowaniem wszystkie aktualnie dostępne mapy z zakładki Mapy. Cykl jest wspólny dla wszystkich lobby. Przycisk „Przywróć wszystkie mapy” w oknie koła wypełnia je ponownie w dowolnej chwili. Zachować stan koła między meczami i po odświeżeniu strony.
 - [ ] Test koła — przy trzech mapach pierwsze trzy losowania dają trzy różne mapy, a czwarte korzysta z pełnej puli. Cofnięcie wyniku zachowuje mapę meczu i stan koła.
 
 ## Etap 7 — Lobby
@@ -219,7 +233,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 - [ ] Wyświetlić historię meczów w panelu streamera. W szczegółach pokazać datę, turę, lobby, składy, mapę, wynik oraz zmiany punktów, MMR i dewiacji.
 - [ ] Zapisywać wyniki do wspólnego rankingu sezonu. „Cofnij wynik” dotyczy tylko danego meczu i nie może nadpisać zmian z innych lobby.
 - [ ] „Cofnij wynik” przywraca ten sam mecz z zachowanymi składami, rasami i mapą, bez wskazanego zwycięzcy. Wycofać punkty, zmiany MMR i dewiacji oraz wpływ meczu na ranking, liczniki i statystyki. Zabezpieczyć cofnięcie przed podwójnym kliknięciem.
-- [ ] W zakładce Mecze umożliwić cofnięcie dowolnego wyniku bez limitu czasu, także po kolejnych meczach. Zachować historię korekty. Przeliczać zależne wyniki chronologicznie z uwzględnieniem późniejszych ręcznych korekt i obowiązujących wtedy reguł. Zachować niezależne wyniki. Nie zwalniać rezerwacji z innego aktywnego lobby.
+- [ ] Zakładka Mecze jest publiczna, bez MMR, dewiacji i przycisków korekty. Streamerowi umożliwić w niej cofnięcie dowolnego wyniku bez limitu czasu, także po kolejnych meczach. Zachować historię korekty. Przeliczać zależne wyniki chronologicznie z uwzględnieniem późniejszych ręcznych korekt i obowiązujących wtedy reguł. Zachować niezależne wyniki. Nie zwalniać rezerwacji z innego aktywnego lobby.
 - [ ] Pozwolić ponownie wskazać zwycięzcę A lub B i zapisać wynik w tym samym meczu.
 - [ ] Sprawdzić wygraną faworyta i słabszej drużyny oraz cofnięcie i zmianę wyniku. Punktację ustalać z ostatecznych składów i wartości sprzed meczu.
 - [ ] Test korekty — zapisać wygraną A, kliknąć „Cofnij wynik”, sprawdzić stan sprzed meczu, następnie zapisać wygraną B. Po odświeżeniu porównać ranking, MMR, dewiacje i statystyki z wariantem, w którym od razu wygrała B. Mecz i mapa mają być policzone dokładnie raz.
@@ -265,7 +279,7 @@ dokładnie raz.
 - [ ] Pokazać pozycję, nick, gry, punkty, wygrane, porażki, procent zwycięstw i rangę wynikającą z ukrytego MMR.
 - [ ] Wyróżnić złotem tylko miejsca przyznane za MMR. Nie ujawniać wartości MMR.
 - [ ] Kliknięcie nicku w rankingu otwiera publiczny profil zawodnika z rangą, rasą, miejscem, punktami, grami, W/L, win ratio i ostatnimi wynikami. Nie ujawniać MMR ani dewiacji.
-- [ ] Tier Lista w obu rolach. Gracz ma podgląd, streamer ma przycisk „Zarządzaj rangami” i edycję przy każdym poziomie. Używać tej samej konfiguracji nazw, skrótów, progów MMR i grafik co w Ustawieniach. Po zapisie odświeżyć przydział zawodników do rang.
+- [x] Tier Lista w obu rolach. Gracz ma podgląd, streamer ma przycisk „Zarządzaj rangami” i edycję przy każdym poziomie. Rangi edytuje się tylko tutaj. Gracze są pokazani jako same nicki w kolorze rasy. Po zapisie odświeżyć przydział zawodników do rang.
 
 ### Statystyki i historia
 

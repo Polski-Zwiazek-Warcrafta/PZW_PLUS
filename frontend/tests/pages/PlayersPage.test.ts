@@ -1,21 +1,74 @@
-import { mount, flushPromises } from '@vue/test-utils';
-import { it, expect, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, expect, it, vi } from 'vitest';
 import PlayersPage from '../../src/pages/PlayersPage.vue';
+import { id, player, useDialogs } from '../support/data';
 
-vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'Players', meta: { admin: true } }) }));
+const auth = vi.hoisted(() => ({ players: vi.fn(), savePlayer: vi.fn() }));
 
-vi.mock('../../src/stores/auth', () => ({
-  useAuth: () => ({
-    players: async () => [
-      { nick: 'Wiking', race: 'Orki', mmr: 1500, deviation: 100, platform: 'Twitch' },
-    ],
-  }),
-}));
+vi.mock('../../src/stores/auth', () => ({ useAuth: () => auth }));
 
-it('it should render players preview content', async () => {
+vi.mock('../../src/api/client', () => ({ seasonName: async () => 'Sezon 01' }));
+
+useDialogs();
+
+const other = { ...player, id: id('1'), nick: 'Rezun', accounts: [] };
+
+beforeEach(() => {
+  auth.players.mockReset().mockResolvedValue([player, other]);
+  auth.savePlayer.mockReset().mockResolvedValue([player]);
+});
+
+async function render() {
   const page = mount(PlayersPage);
   await flushPromises();
-  expect(page.get('thead').text()).toContain('Dewiacja');
-  expect(page.get('tbody tr').text()).toContain('Wiking');
+  return page;
+}
+
+it('it should list profiles and find them by nickname or account', async () => {
+  const page = await render();
+  expect(page.get('.page-head').text()).toContain('2 zawodników　/　Profile i konta');
+  expect(page.get('tbody tr').text()).toBe('WikingOrki1500100Twitch Edytuj');
+  expect(page.findAll('tbody tr')[1]!.text()).toContain('—');
+  await page.get('input').setValue('rez');
+  expect(page.findAll('tbody tr')).toHaveLength(1);
+  await page.get('input').setValue('nobody');
+  expect(page.get('tbody').text()).toBe('Brak wyników');
+});
+
+it('it should edit a profile and adopt the returned list', async () => {
+  const page = await render();
+  await page.get('.edit').trigger('click');
+  expect(page.get('dialog h2').text()).toBe('Edytuj gracza');
+  await page.get('dialog form').trigger('submit');
+  await flushPromises();
+  expect(auth.savePlayer).toHaveBeenCalledWith(expect.anything(), player.id);
+  expect(page.find('dialog').exists()).toBe(false);
+  expect(page.findAll('tbody tr')).toHaveLength(1);
+  expect(page.get('[role=status]').text()).toContain('Zmiany zapisane');
   page.unmount();
+});
+
+it('it should add a player by hand', async () => {
+  const page = await render();
+  await page.get('.add').trigger('click');
+  await page.get('dialog [name=nick]').setValue('Nowy');
+  await page.get('dialog select').setValue('Orki');
+  await page.get('dialog [name=mmr]').setValue(1000);
+  await page.get('dialog [name=deviation]').setValue(200);
+  await page.get('dialog form').trigger('submit');
+  await flushPromises();
+  const input = { nick: 'Nowy', race: 'Orki', mmr: 1000, deviation: 200 };
+  expect(auth.savePlayer).toHaveBeenCalledWith(input, undefined);
+  expect(page.get('[role=status]').text()).toContain('Gracz dodany');
+  page.unmount();
+});
+
+it('it should retry a failed request and describe an empty list', async () => {
+  auth.players.mockRejectedValueOnce(new Error()).mockResolvedValueOnce([]);
+  const page = await render();
+  expect(page.get('[role=alert]').text()).toBe('Nie udało się pobrać zawodników.');
+  expect(page.get('.add').attributes('disabled')).toBeDefined();
+  await page.get('section button').trigger('click');
+  await flushPromises();
+  expect(page.text()).toContain('Lista jest pusta');
 });

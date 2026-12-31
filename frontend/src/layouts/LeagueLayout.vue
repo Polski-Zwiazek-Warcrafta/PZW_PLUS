@@ -2,10 +2,12 @@
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '../stores/auth';
+import { useLobby } from '../stores/lobby';
 import LoginDialog from '../components/shared/LoginDialog.vue';
 import { adminLinks, playerLinks } from '../router';
 import ApiStatus from '../components/shared/ApiStatus.vue';
 const auth = useAuth();
+const lobby = useLobby();
 const showLogin = ref(false);
 const router = useRouter();
 const open = ref(false);
@@ -40,10 +42,13 @@ function loginSuccess() {
 </script>
 <template>
   <div class="shell">
-    <button class="mobile" :aria-expanded="open" @click="open = !open">
+    <button class="mobile" :disabled="lobby.locked" :aria-expanded="open" @click="open = !open">
       {{ open ? 'Zamknij' : 'Menu' }}
     </button>
-    <aside :class="{ open }">
+    <aside
+      :class="{ open: open && !lobby.locked, locked: lobby.locked }"
+      :inert="lobby.locked || undefined"
+    >
       <RouterLink to="/" class="logo" @click="open = false"
         >PZW<span>+</span><small>Polski Związek Warcrafta</small></RouterLink
       >

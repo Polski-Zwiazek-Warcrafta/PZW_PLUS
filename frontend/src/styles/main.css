@@ -32,6 +32,9 @@ aside {
   gap: 14px;
   padding: 24px 18px;
 }
+aside.locked > * {
+  opacity: 0.38;
+}
 .logo,
 h1 {
   font-weight: 900;
@@ -233,6 +236,23 @@ td .btn {
   background: #102d27;
   color: #82f8b5;
 }
+/* The race as coloured text, for rows without room for a badge. */
+.race-name[data-race] {
+  background: none;
+  color: #fad783;
+}
+.race-name[data-race='Ludzie'] {
+  color: #8ec8ff;
+}
+.race-name[data-race='Orki'] {
+  color: #ff9fa6;
+}
+.race-name[data-race='Nieumarli'] {
+  color: #d4aeff;
+}
+.race-name[data-race='Nocne elfy'] {
+  color: #84e9b5;
+}
 .ready {
   color: #82f8b5;
 }
@@ -386,7 +406,7 @@ footer img[alt='Skill issue'] {
 @media (min-width: 1500px) and (min-height: 1050px) {
   aside {
     padding-top: 34px;
-    gap: 26px;
+    gap: 20px;
   }
   .logo {
     padding: 0 14px 30px;
@@ -414,5 +434,54 @@ footer img[alt='Skill issue'] {
   footer img[alt='Skill issue'] {
     width: 72px;
     margin-bottom: 6px;
+  }
+}
+
+/* Shared chrome of the Figma form dialogs: 86px header, compact close button, 52px fields. */
+.panel-dialog header {
+  height: 86px;
+  padding: 0 27px;
+}
+.panel-dialog h2 {
+  font-size: 24px;
+}
+.panel-dialog header button {
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  color: var(--color-accent);
+}
+.panel-dialog .p-6 {
+  padding: 36px 28px 40px;
+}
+.panel-dialog input:not([type='file']),
+.panel-dialog select {
+  height: 52px;
+}
+.panel-dialog p {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.panel-dialog [role='alert'] {
+  color: #ff9595;
+  margin-top: 16px;
+}
+.panel-dialog .actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 40px;
+}
+.panel-dialog .actions button {
+  height: 46px;
+  min-width: 0;
+  padding: 6px 12px;
+}
+@media (max-width: 600px) {
+  .panel-dialog .p-6 {
+    padding: 20px;
+  }
+  .panel-dialog .actions {
+    margin-top: 24px;
   }
 }

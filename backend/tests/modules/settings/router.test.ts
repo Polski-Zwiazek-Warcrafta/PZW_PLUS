@@ -4,7 +4,12 @@ import { createApp } from '../../../src/app.js';
 import { Revision, matchRules } from '../../../src/modules/settings/router.js';
 import { defaultSettings } from '@pzw/shared';
 const credentials = { login: 'demo', password: 'fake' };
-const server = createApp(() => true, credentials);
+const server = createApp(
+  () => true,
+  credentials,
+  false,
+  async () => false,
+);
 let url: string;
 let headers: Record<string, string>;
 

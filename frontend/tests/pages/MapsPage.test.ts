@@ -37,7 +37,6 @@ it('it should create, edit and remove a map without an active season', async () 
   auth.saveMap.mockResolvedValueOnce(row).mockResolvedValueOnce({ ...row, name: 'New' });
   const page = mount(MapsPage);
   await flushPromises();
-  expect(page.get('.commands button').attributes('disabled')).toBeDefined();
   await page.get('.add').trigger('click');
   await page.get('input[name=name]').setValue('Map');
   await page.get('form').trigger('submit');
@@ -58,19 +57,14 @@ it('it should create, edit and remove a map without an active season', async () 
   page.unmount();
 });
 
-it('it should retry loading and open a temporary wheel without writing any result', async () => {
+it('it should retry loading the library', async () => {
   auth.maps.mockRejectedValueOnce(new Error()).mockResolvedValueOnce([row]);
   const page = mount(MapsPage);
   await flushPromises();
+  expect(page.get('[role=alert]').text()).toBe('Nie udało się pobrać map.');
   await page.get('section button').trigger('click');
   await flushPromises();
-  await page.get('.commands button').trigger('click');
-  expect(page.get('.disc').text()).toBe('Map');
-  await page.get('dialog .primary').trigger('click');
-  await page.get('dialog header button').trigger('click');
-  expect(page.find('dialog').exists()).toBe(false);
-  expect(auth.saveMap).not.toHaveBeenCalled();
-  expect(auth.removeMap).not.toHaveBeenCalled();
+  expect(page.get('.details').text()).toContain('Map');
   page.unmount();
 });
 

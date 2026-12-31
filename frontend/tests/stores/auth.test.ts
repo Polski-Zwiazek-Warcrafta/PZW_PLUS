@@ -129,3 +129,51 @@ it('it should use authenticated requests to manage the map library', async () =>
     'DELETE',
   ]);
 });
+
+it('it should send league requests to their addresses', async () => {
+  const auth = useAuth(createPinia());
+  auth.session = { role: 'superadmin', expiresAt: Date.now() + 1000, token: 'example' };
+  const list = { season: null, editable: true, matches: [] };
+  const request = vi.fn(async (path: string) =>
+    Response.json(path.includes('matches') ? list : []),
+  );
+  vi.stubGlobal('fetch', request);
+  const input = { nick: 'A', race: 'Orki' as const, mmr: 1000, deviation: 100 };
+  await auth.integrations();
+  await auth.connectChannel('krolu');
+  await auth.disconnectChannel();
+  await auth.matches();
+  await auth.setWinner('1', 'B');
+  await auth.setWinner('1', null);
+  await auth.savePlayer(input);
+  await auth.savePlayer(input, '2');
+  await auth.playerChanges('2');
+  const calls = request.mock.calls as unknown as [string, RequestInit][];
+
+  expect(calls.map(([path, options]) => options.method + ' ' + path.slice(11))).toEqual([
+    'GET integrations',
+    'PUT integrations/twitch',
+    'DELETE integrations/twitch',
+    'GET matches',
+    'PUT matches/1/winner',
+    'DELETE matches/1/winner',
+    'POST players',
+    'PUT players/2',
+    'GET players/2/changes',
+  ]);
+
+  expect(calls[4]![1].body).toBe('{"winner":"B"}');
+  expect(calls[5]![1].body).toBeUndefined();
+});
+
+it.each([
+  [409, 'taken', 'taken'],
+  [404, 'missing_lobby', 'missing_lobby'],
+  [409, 'something', 'conflict'],
+  [404, 'something', 'Unavailable'],
+])('it should pass on only known refusals (%i %s)', async (status, error, expected) => {
+  const auth = useAuth(createPinia());
+  auth.session = { role: 'superadmin', expiresAt: Date.now() + 1000, token: 'example' };
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error }, { status })));
+  await expect(auth.matches()).rejects.toThrow(expected);
+});

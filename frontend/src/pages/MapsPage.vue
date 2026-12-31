@@ -5,14 +5,13 @@ import { useAuth } from '../stores/auth';
 import BaseButton from '../components/base/BaseButton.vue';
 import ConfirmDialog from '../components/shared/ConfirmDialog.vue';
 import MapDialog from '../components/shared/MapDialog.vue';
-import MapWheel from '../components/shared/MapWheel.vue';
 const auth = useAuth();
 const maps = ref<LeagueMap[]>([]);
 const season = ref('');
 const loading = ref(true);
 const failed = ref(false);
 const busy = ref(false);
-const mode = ref<'form' | 'wheel' | 'remove'>();
+const mode = ref<'form' | 'remove'>();
 const selected = ref<LeagueMap | null>(null);
 const error = ref('');
 
@@ -39,7 +38,7 @@ onMounted(() => {
     .catch(() => {});
 });
 
-function open(action: 'form' | 'wheel' | 'remove', map: LeagueMap | null = null) {
+function open(action: 'form' | 'remove', map: LeagueMap | null = null) {
   selected.value = map;
   error.value = '';
   mode.value = action;
@@ -89,9 +88,6 @@ async function remove() {
       <p>Biblioteka map　/　Wszystkie mapy biorą udział w losowaniu</p>
     </div>
     <div class="commands">
-      <BaseButton :disabled="!maps.length || loading || failed" @click="open('wheel')"
-        >Testuj koło</BaseButton
-      >
       <BaseButton tone="primary" :disabled="loading || failed" @click="open('form')"
         >+ Dodaj mapę</BaseButton
       >
@@ -138,7 +134,6 @@ async function remove() {
     @save="save"
     @close="mode = undefined"
   />
-  <MapWheel v-if="mode === 'wheel'" :maps="maps" @close="mode = undefined" />
   <ConfirmDialog
     v-if="mode === 'remove' && selected"
     title="Usuń mapę"

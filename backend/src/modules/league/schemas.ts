@@ -99,7 +99,12 @@ mapSchema.index(
   },
 );
 const mapSnapshot = new Schema(
-  { mapId: id, name: label, image: { type: String, default: null } },
+  {
+    mapId: id,
+    name: label,
+    image: { type: String, default: null },
+    hasImage: { type: Boolean, default: false },
+  },
   { _id: false },
 );
 export const roundSchema = new Schema(
@@ -114,6 +119,7 @@ export const signupSchema = new Schema(
     playerId: Schema.Types.ObjectId,
     platform: { ...label, enum: ['manual', 'twitch', 'youtube'] },
     externalId: String,
+    handle: String,
     nick: label,
     consumedAt: Date,
   },
@@ -131,17 +137,29 @@ signupSchema.index(
 export const lobbySchema = new Schema(
   {
     roundId: id,
-    state: { ...label, enum: ['draft', 'ready', 'playing', 'cancelled', 'finished'] },
+    number,
+    state: { ...label, enum: ['draft', 'playing', 'cancelled', 'finished'] },
+    // The working selection lives next to the approved teams until it is saved or dropped.
+    editing: { type: Boolean, default: false },
+    // Consent to play although one side is a clear favourite.
+    accepted: { type: Boolean, default: false },
     selected: [Schema.Types.ObjectId],
+    signups: [Schema.Types.ObjectId],
     teamA: [Schema.Types.ObjectId],
     teamB: [Schema.Types.ObjectId],
   },
   options,
 );
+lobbySchema.index(
+  { number: 1 },
+  { unique: true, partialFilterExpression: { state: { $in: ['draft', 'playing'] } } },
+);
 export const reservationSchema = new Schema(
   { playerId: { ...id, unique: true }, lobbyId: id },
   options,
 );
+// One document with the maps already drawn in the current wheel cycle.
+export const mapCycleSchema = new Schema({ _id: String, drawn: [Schema.Types.ObjectId] }, options);
 const participant = new Schema(
   {
     playerId: id,
@@ -157,6 +175,11 @@ export const matchSchema = new Schema(
   {
     seasonId: id,
     lobbyId: { ...id, unique: true },
+    number,
+    // Position in the shared history of results and manual rating edits.
+    order: number,
+    round: number,
+    lobbyNumber: number,
     playedAt: { type: Date, required: true },
     map: { type: mapSnapshot, required: true },
     rules: { win: number, bonus: number, loss: number, version: label },
@@ -171,6 +194,7 @@ export const matchSchema = new Schema(
   },
   options,
 );
+matchSchema.index({ seasonId: 1, number: 1 }, { unique: true });
 matchSchema.pre('validate', async function () {
   if (this.isNew && !this.rules?.version) this.set('rules', matchRules(await readSettings()));
 });
@@ -184,6 +208,7 @@ export const changeSchema = new Schema(
     before: { ...rating, race },
     after: { ...rating, race },
     sequence: number,
+    order: number,
   },
   options,
 );

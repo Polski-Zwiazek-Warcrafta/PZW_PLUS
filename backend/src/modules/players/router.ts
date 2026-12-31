@@ -1,0 +1,50 @@
+import { Router } from 'express';
+import { playerInputSchema, type PlayerInput } from '@pzw/shared';
+import { commit, put } from '../../db/journal.js';
+import { Refusal, requireId, requireReady, respond } from '../../middleware/change.js';
+import { Player } from '../seasons/router.js';
+import { editPlayer, readChanges, readPlayers } from './state.js';
+
+function parse(body: unknown): PlayerInput {
+  const parsed = playerInputSchema.safeParse(body);
+  if (!parsed.success) throw new Refusal(400, 'invalid_player');
+  return parsed.data;
+}
+
+export function playersRouter(ready: () => boolean) {
+  const router = Router();
+  router.use(requireReady(ready));
+
+  router.get('/', async (_req, res) => {
+    res.json(await readPlayers());
+  });
+
+  router.post('/', (req, res) =>
+    respond(
+      res,
+      async () => {
+        await commit([await put(new Player(parse(req.body)))]);
+      },
+      readPlayers,
+    ),
+  );
+
+  router.put('/:id', requireId, (req, res) =>
+    respond(
+      res,
+      async () => {
+        const input = parse(req.body);
+        const player = await Player.findById(req.params.id);
+        if (!player) throw new Refusal(404, 'missing_player');
+        await commit(await editPlayer(player, input, res.locals.ownerId));
+      },
+      readPlayers,
+    ),
+  );
+
+  router.get('/:id/changes', requireId, async (req, res) => {
+    res.json(await readChanges(String(req.params.id)));
+  });
+
+  return router;
+}

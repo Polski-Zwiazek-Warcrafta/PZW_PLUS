@@ -52,11 +52,11 @@ it('it should switch navigation and render all static illustrations', async () =
   await flushPromises();
   await click('Wyloguj');
   expect(wrapper.get('aside footer img').attributes('alt')).toBe('Skill issue');
-  expect(wrapper.findAll('nav a')).toHaveLength(7);
+  expect(wrapper.findAll('nav a')).toHaveLength(8);
   expect(wrapper.findAll('img')).toHaveLength(9);
   await click('Widok gracza');
   expect(wrapper.find('input[type=checkbox]').exists()).toBe(false);
   await click('Widok streamera');
-  expect(wrapper.findAll('nav a')).toHaveLength(7);
+  expect(wrapper.findAll('nav a')).toHaveLength(8);
   wrapper.unmount();
 });

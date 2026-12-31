@@ -31,7 +31,7 @@ it('it should keep places and ranks after rating and threshold changes', () => {
   const old = freezeStandings(data, 40, defaultSettings.ranks);
   data[0]!.mmr = 500;
   const next = freezeStandings(data, 50, []);
-  expect(old[0]).toMatchObject({ place: 1, rank: 'Blademaster', nick: 'P0' });
+  expect(old[0]).toMatchObject({ place: 1, rank: 'PL', nick: 'P0' });
   expect(next[0]).toMatchObject({ place: 1, rank: '—', nick: 'P5' });
 });
 

@@ -4,13 +4,14 @@ import { useAuth } from '../stores/auth';
 export const playerLinks = [
   'Ranking',
   'Lobby',
+  'Mecze',
   'Statystyki',
   'Tier Lista',
   'Finały',
   'Historia',
   'Zasady',
 ];
-export const adminLinks = ['Sezony', 'Gracze', 'Mecze', 'Mapy', 'Integracje', 'Ustawienia'];
+export const adminLinks = ['Sezony', 'Gracze', 'Mapy', 'Integracje', 'Ustawienia'];
 const pages = {
   Ranking: () => import('../pages/RankingPage.vue'),
   Historia: () => import('../pages/RankingPage.vue'),

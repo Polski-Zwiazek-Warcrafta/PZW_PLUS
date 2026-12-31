@@ -3,7 +3,12 @@ import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { LeagueMap } from '../../../src/modules/maps/router.js';
 const credentials = { login: 'demo', password: 'fake' };
-const server = createApp(() => true, credentials);
+const server = createApp(
+  () => true,
+  credentials,
+  false,
+  async () => false,
+);
 let url: string;
 let headers: Record<string, string>;
 

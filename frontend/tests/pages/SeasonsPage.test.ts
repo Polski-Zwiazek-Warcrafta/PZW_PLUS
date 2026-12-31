@@ -159,3 +159,15 @@ it('it should edit all fields and start another season immediately after deletin
   expect(page.get('.current strong').text()).toBe('Zima');
   page.unmount();
 });
+
+it('it should explain that active lobbies block the finals', async () => {
+  auth.seasonPanel.mockResolvedValue({ players: 15, active, closed: [] });
+  auth.changeSeason.mockRejectedValueOnce(new Error('active_lobbies'));
+  const page = mount(SeasonsPage);
+  await flushPromises();
+  await page.get('.current button').trigger('click');
+  await page.get('dialog form').trigger('submit');
+  await flushPromises();
+  expect(page.get('dialog [role=alert]').text()).toBe('Najpierw zakończ lub usuń aktywne lobby.');
+  page.unmount();
+});

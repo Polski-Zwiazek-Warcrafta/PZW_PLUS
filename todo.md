@@ -125,27 +125,27 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadsheets/d/1husmUg1hqKjdZwmSeYQtceybBS3pReMdQ8EmnKY377k/edit?gid=1624515474#gid=1624515474) oraz projekt Apps Script „KENSHIN
 2.0”.
 
-- [ ] Wydzielić moduł obliczeń możliwy do testowania bez bazy danych, serwera HTTP i frontendu.
-- [ ] Spisać reguły zwykłych meczów ligowych z PZW ranking functions.gs i Run functions.gs. Tryby MAX i mmrFight są poza zakresem pierwszej wersji.
+- [x] Wydzielić moduł obliczeń możliwy do testowania bez bazy danych, serwera HTTP i frontendu.
+- [x] Spisać reguły zwykłych meczów ligowych z PZW ranking functions.gs i Run functions.gs. Tryby MAX i mmrFight są poza zakresem pierwszej wersji. Opis i różnice zawiera [dokument silnika](docs/silnik-rankingowy.md).
 - [ ] Zweryfikować punktację sezonu, progi rang, kolejność przy remisach i zgodność z nowymi zasadami sezonów.
-- [ ] Prześledzić źródło wartości Lobby!Q2:Q7 używanych do dobierania składów.
-- [ ] Sprawdzić K17 w Kalkulacja. Wzór dla przegranych używa F8, choć ich suma kwadratów dewiacji jest w F15. Porównać wyniki przy różnych dewiacjach drużyn przed decyzją o zmianie.
-- [ ] Przenieść wzory MMR i dewiacji z Kalkulacja do testowalnych funkcji Node.js. Sprawdzić stałą 187,5, minimum dewiacji 80 i precyzję obliczeń.
-- [ ] Przygotować fikcyjne mecze testowe według wzorów z arkusza i oczekiwane wyniki dla całej szóstki. Uwzględnić wygraną faworyta, niespodziankę, równe składy i różne dewiacje.
-- [ ] Porównać wyniki modułu z arkuszem dla każdego gracza w przygotowanych meczach.
+- [x] Prześledzić źródło wartości Lobby!Q2:Q7 używanych do dobierania składów. To MMR z zakładki Gracze.
+- [x] Sprawdzić K17 w Kalkulacja. Wzór dla przegranych używa F8, choć ich suma kwadratów dewiacji jest w F15. Porównać wyniki przy różnych dewiacjach drużyn przed decyzją o zmianie. Decyzja: poprawić K17 oraz odwróconą szansę przy wygranej drużyny 2.
+- [x] Przenieść wzory MMR i dewiacji z Kalkulacja do testowalnych funkcji Node.js. Sprawdzić stałą 187,5, minimum dewiacji 80 i precyzję obliczeń.
+- [x] Przygotować fikcyjne mecze testowe według wzorów z arkusza i oczekiwane wyniki dla całej szóstki. Uwzględnić wygraną faworyta, niespodziankę, równe składy i różne dewiacje.
+- [x] Porównać wyniki modułu z arkuszem dla każdego gracza w przygotowanych meczach. Porównanie korzysta ze wzorów arkusza przepisanych do testów.
 - [ ] Zaprojektować dane do odtworzenia obliczeń po korekcie wyniku, w tym kolejność meczów, wersję reguł i ręczne zmiany profilu.
 
 ### Automatyczny podział 3v3 i punktacja
 
-- [ ] Porównać 10 unikalnych podziałów 3v3 i zastosować ten z najmniejszą różnicą średnich według arkusza. Ustalić powtarzalny wybór przy remisie.
+- [x] Porównać 10 unikalnych podziałów 3v3 i zastosować ten z najmniejszą różnicą średnich według arkusza. Ustalić powtarzalny wybór przy remisie.
 - [ ] Po każdej zmianie przeliczyć przewagę według Kalkulacja!I29:I30 i wyświetlić wyłącznie jeden z komunikatów poniżej.
   - Można grać
   - Drużyna A – lekka przewaga
   - Drużyna B – lekka przewaga
   - Drużyna A – duża przewaga
   - Drużyna B – duża przewaga
-- [ ] Przetestować granice 55%, 59% i 65% z Lobby!S43 dla obu stron. Każdy wynik musi dawać komunikat. Przy bardzo dużej przewadze nadal wyświetlać „duża przewaga” ze wskazaniem drużyny, bez procentów i bez blokady zatwierdzenia meczu.
-- [ ] Gdy przed meczem szansa silniejszej drużyny przekracza 65%, każdy zwycięzca otrzymuje +4 punkty sezonowe zamiast +3, a każdy przegrany −1. Zasada obowiązuje niezależnie od tego, która drużyna wygrała. Przy dokładnie 65% stosować zwykłą punktację.
+- [x] Przetestować granice 55%, 59% i 65% z Lobby!S43 dla obu stron. Każdy wynik musi dawać komunikat. Przy bardzo dużej przewadze nadal wyświetlać „duża przewaga” ze wskazaniem drużyny, bez procentów i bez blokady zatwierdzenia meczu.
+- [x] Gdy przed meczem szansa silniejszej drużyny przekracza 65%, każdy zwycięzca otrzymuje +4 punkty sezonowe zamiast +3, a każdy przegrany −1. Zasada obowiązuje niezależnie od tego, która drużyna wygrała. Przy dokładnie 65% stosować zwykłą punktację.
 
 ### Klasyfikacja i dynamiczne TOP 4
 

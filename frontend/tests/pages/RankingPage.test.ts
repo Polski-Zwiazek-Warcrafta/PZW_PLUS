@@ -93,11 +93,12 @@ it('it should lead from a profile to the chosen match', async () => {
   page.unmount();
 });
 
-it('it should let the streamer edit ratings and hide them after the session ends', async () => {
+it('it should show ratings only in the edit form and close it after the session ends', async () => {
   signIn();
   const page = await render();
   expect(fetch).toHaveBeenCalledWith('/api/admin/ranking', expect.anything());
-  expect(page.get('tbody tr').text()).toContain('1650');
+  expect(page.text()).not.toContain('1650');
+  expect(page.get('.legend').text()).toContain('Ostatnie 10 gier');
   answer = (path) => Response.json(path.includes('players') ? [player] : ranking);
   await page.get('.edit').trigger('click');
   await page.get('dialog form').trigger('submit');
@@ -107,9 +108,12 @@ it('it should let the streamer edit ratings and hide them after the session ends
     expect.objectContaining({ method: 'PUT' }),
   );
   expect(page.find('dialog').exists()).toBe(false);
+  await page.get('.edit').trigger('click');
+  expect(page.find('dialog').exists()).toBe(true);
   useAuth(pinia).session = null;
   await flushPromises();
-  expect(page.text()).not.toContain('1650');
+  expect(page.find('dialog').exists()).toBe(false);
+  expect(page.find('.edit').exists()).toBe(false);
   page.unmount();
 });
 

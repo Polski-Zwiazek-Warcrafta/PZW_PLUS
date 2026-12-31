@@ -276,6 +276,7 @@ dokładnie raz.
 
 ### Ranking, profile i Tier Lista
 
+- [x] Ranking streamera ma układ widoku gracza i dodatkowo przycisk „Edytuj”. MMR i dewiacja są ukryte, bo ta zakładka bywa pokazywana na streamie.
 - [ ] Pokazać pozycję, nick, gry, punkty, wygrane, porażki, procent zwycięstw i rangę wynikającą z ukrytego MMR.
 - [ ] Wyróżnić złotem tylko miejsca przyznane za MMR. Nie ujawniać wartości MMR.
 - [ ] Kliknięcie nicku w rankingu otwiera publiczny profil zawodnika z rangą, rasą, miejscem, punktami, grami, W/L, win ratio i ostatnimi wynikami. Nie ujawniać MMR ani dewiacji.

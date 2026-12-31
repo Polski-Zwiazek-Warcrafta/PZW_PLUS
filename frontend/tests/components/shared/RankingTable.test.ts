@@ -25,11 +25,13 @@ it('it should show the form and the kind of every place to players', async () =>
   expect(rows[2]!.find('button').exists()).toBe(false);
 });
 
-it('it should show ratings and the edit button to the streamer', async () => {
+it('it should add only the edit button for the streamer and hide ratings', async () => {
   const frozen = { ...third, mmr: null, deviation: null };
   const page = mount(RankingTable, { props: { rows: [standing, frozen], admin: true } });
-  expect(page.get('thead').text()).toContain('MMRDewiacjaProfil');
-  expect(page.get('tbody tr').text()).toContain('165095');
+  expect(page.get('thead').text()).toContain('FormaKlasyfikacjaProfil');
+  expect(page.get('thead').text()).not.toMatch(/MMR|Dewiacja/);
+  expect(page.get('tbody tr').text()).not.toMatch(/1650|95/);
+  expect(page.get('tbody tr .form').findAll('i')).toHaveLength(3);
   await page.get('.edit').trigger('click');
   expect(page.emitted('edit')).toEqual([[standing]]);
   expect(page.findAll('.edit')).toHaveLength(1);

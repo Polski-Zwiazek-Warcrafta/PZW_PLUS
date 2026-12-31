@@ -145,7 +145,7 @@ function saved() {
           >/</kbd
         ></label
       >
-      <p v-if="!archive && !admin" class="legend">
+      <p v-if="!archive" class="legend">
         Ostatnie 10 gier <span class="won">Wygrana</span> <span class="lost">Porażka</span>
       </p>
     </div>

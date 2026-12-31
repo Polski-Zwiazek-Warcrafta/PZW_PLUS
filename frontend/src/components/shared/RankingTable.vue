@@ -8,7 +8,7 @@ defineProps<{
   rows: Row[];
   ranks?: string[];
   finalists?: number;
-  /** Shows ratings and the edit button instead of the form and the kind of the place. */
+  /** Adds the edit button. Ratings stay hidden, because the streamer shows this page live. */
   admin?: boolean;
   /** Archived seasons keep no recent matches. */
   archive?: boolean;
@@ -33,15 +33,9 @@ function ratio({ wins, losses }: Row) {
           <th scope="col">W</th>
           <th scope="col">L</th>
           <th scope="col">Win ratio</th>
-          <template v-if="admin">
-            <th scope="col">MMR</th>
-            <th scope="col">Dewiacja</th>
-            <th scope="col">Profil</th>
-          </template>
-          <template v-else>
-            <th v-if="!archive" scope="col">Forma</th>
-            <th scope="col">Klasyfikacja</th>
-          </template>
+          <th v-if="!archive" scope="col">Forma</th>
+          <th scope="col">Klasyfikacja</th>
+          <th v-if="admin" scope="col">Profil</th>
         </tr>
       </thead>
       <tbody>
@@ -79,34 +73,28 @@ function ratio({ wins, losses }: Row) {
           <td class="won">{{ row.wins }}</td>
           <td class="lost">{{ row.losses }}</td>
           <td>{{ ratio(row) }}</td>
-          <template v-if="admin && 'mmr' in row">
-            <td>{{ row.mmr === null ? '—' : decimal(row.mmr) }}</td>
-            <td>{{ row.deviation === null ? '—' : decimal(row.deviation) }}</td>
-            <td>
-              <button
-                v-if="row.id"
-                class="edit"
-                :aria-label="'Edytuj gracza ' + row.nick"
-                @click="$emit('edit', row)"
-              >
-                Edytuj
-              </button>
-            </td>
-          </template>
-          <template v-else>
-            <td v-if="!archive">
-              <span
-                class="form"
-                role="img"
-                :aria-label="
-                  row.form.map((won) => (won ? 'wygrana' : 'porażka')).join(', ') || 'brak gier'
-                "
-              >
-                <i v-for="(won, i) in row.form" :key="i" :class="won ? 'win' : 'loss'"></i>
-              </span>
-            </td>
-            <td class="kind">{{ row.kind }}</td>
-          </template>
+          <td v-if="!archive">
+            <span
+              class="form"
+              role="img"
+              :aria-label="
+                row.form.map((won) => (won ? 'wygrana' : 'porażka')).join(', ') || 'brak gier'
+              "
+            >
+              <i v-for="(won, i) in row.form" :key="i" :class="won ? 'win' : 'loss'"></i>
+            </span>
+          </td>
+          <td class="kind">{{ row.kind }}</td>
+          <td v-if="admin">
+            <button
+              v-if="row.id && 'mmr' in row"
+              class="edit"
+              :aria-label="'Edytuj gracza ' + row.nick"
+              @click="$emit('edit', row)"
+            >
+              Edytuj
+            </button>
+          </td>
         </tr>
         <tr v-if="!rows.length">
           <td colspan="12">Brak wyników</td>
@@ -188,5 +176,11 @@ td:first-child {
   color: var(--color-accent);
   font-size: 14px;
   font-weight: 700;
+}
+@media (max-width: 1400px) {
+  th,
+  td {
+    padding: 0 9px;
+  }
 }
 </style>

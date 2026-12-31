@@ -145,6 +145,7 @@ it('it should send league requests to their addresses', async () => {
   await auth.matches();
   await auth.setWinner('1', 'B');
   await auth.setWinner('1', null);
+  await auth.removeMatch('1');
   await auth.savePlayer(input);
   await auth.savePlayer(input, '2');
   await auth.playerChanges('2');
@@ -157,6 +158,7 @@ it('it should send league requests to their addresses', async () => {
     'GET matches',
     'PUT matches/1/winner',
     'DELETE matches/1/winner',
+    'DELETE matches/1',
     'POST players',
     'PUT players/2',
     'GET players/2/changes',

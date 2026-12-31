@@ -191,6 +191,63 @@ it('it should describe an application without a season', async () => {
   expect(await readMatches()).toEqual({ season: null, editable: false, matches: [] });
 });
 
+it('it should remove a match with its points and ratings', async () => {
+  await win(await build(), 'A');
+  const { id } = (await readMatches()).matches[0]!;
+  const removed = await admin('/matches/' + id, 'DELETE');
+  expect(removed.body.matches).toEqual([]);
+  expect(await Match.countDocuments({})).toBe(0);
+  expect(await Enrollment.countDocuments({})).toBe(0);
+
+  expect((await Player.find()).every((p) => p.mmr === 1500 && p.deviation === 100)).toBe(true);
+
+  const again = await admin('/matches/' + id, 'DELETE');
+  expect([again.status, again.body.error]).toEqual([404, 'missing_match']);
+  expect(await Journal.countDocuments({})).toBe(0);
+});
+
+it('it should recalculate later matches after removing an earlier one', async () => {
+  await win(await build(), 'A');
+  const season = (await Season.findOne({}))!;
+  const round = await Round.create({ seasonId: season._id, sequence: 2, closedAt: new Date() });
+  await signUp(round._id, players.slice(0, 6));
+  await change('/wheel');
+  await win(await build(), 'A');
+  const target = (await readMatches()).matches[1]!;
+  await admin('/matches/' + target.id, 'DELETE');
+  const { matches } = await readMatches();
+
+  expect(matches.map((match) => match.number)).toEqual([2]);
+
+  for (const row of matches[0]!.players) {
+    expect(row.before).toEqual({ mmr: 1500, deviation: 100 });
+    expect((await Player.findOne({ nick: row.nick }))!.mmr).toBe(row.after.mmr);
+  }
+
+  expect((await Enrollment.find()).every((row) => row.wins + row.losses === 1)).toBe(true);
+});
+
+it('it should remove a match without a result and leave others untouched', async () => {
+  const [first, second] = [await build(), await build(6)];
+  await win(first, 'A');
+  await win(second, 'B');
+  const [other, target] = (await readMatches()).matches;
+  await admin('/matches/' + target!.id + '/winner', 'DELETE');
+  const before = await snapshot();
+  await admin('/matches/' + target!.id, 'DELETE');
+  const after = await snapshot();
+  expect(after.players).toEqual(before.players);
+  expect((await readMatches()).matches).toEqual([other]);
+});
+
+it('it should keep matches of a closed league', async () => {
+  await win(await build(), 'A');
+  const { id } = (await readMatches()).matches[0]!;
+  await Season.updateOne({}, { $set: { phase: 'finals' } });
+  expect((await admin('/matches/' + id, 'DELETE')).body.error).toBe('no_league_season');
+  expect(await Match.countDocuments({})).toBe(1);
+});
+
 it('it should give the bonus only to the weaker team and repair an older wrong bonus', async () => {
   await Player.updateOne({ _id: players[0]!._id }, { $set: { mmr: 2500 } });
   const lobbyId = await build();

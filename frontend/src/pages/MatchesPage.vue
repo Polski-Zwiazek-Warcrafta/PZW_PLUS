@@ -24,6 +24,7 @@ const search = ref('');
 const selected = ref('');
 const winner = ref<Side>();
 const undoing = ref(false);
+const removing = ref(false);
 
 const matches = computed<Match[]>(() => data.value?.matches ?? []);
 // Only the streamer receives this field, so players never see the correction buttons.
@@ -68,6 +69,7 @@ watch(
     // Never leave ratings on screen after the session ends.
     data.value = undefined;
     undoing.value = false;
+    removing.value = false;
     winner.value = undefined;
     error.value = '';
     void load();
@@ -78,18 +80,20 @@ watch(
 function close() {
   if (busy.value) return;
   undoing.value = false;
+  removing.value = false;
   winner.value = undefined;
   error.value = '';
 }
 
-async function save(id: string, side: Side | null) {
+async function save(id: string, change: () => Promise<MatchList>) {
   if (busy.value) return;
   busy.value = true;
   error.value = '';
   selected.value = id;
   try {
-    data.value = await auth.setWinner(id, side);
+    data.value = await change();
     undoing.value = false;
+    removing.value = false;
     winner.value = undefined;
   } catch (e) {
     const reason = e instanceof Error ? e.message : '';
@@ -209,13 +213,16 @@ async function save(id: string, side: Side | null) {
       </div>
       <footer v-if="editable !== null">
         <p v-if="!editable">Liga jest zamknięta, więc wyników nie można już zmienić.</p>
-        <BaseButton v-else-if="match.winner" class="undo" @click="undoing = true"
-          >Cofnij wynik</BaseButton
-        >
         <div v-else class="sides">
-          <BaseButton v-for="side in ['A', 'B'] as const" :key="side" @click="winner = side"
-            >Wygrana {{ side }}</BaseButton
+          <BaseButton v-if="match.winner" class="undo" @click="undoing = true"
+            >Cofnij wynik</BaseButton
           >
+          <template v-else>
+            <BaseButton v-for="side in ['A', 'B'] as const" :key="side" @click="winner = side"
+              >Wygrana {{ side }}</BaseButton
+            >
+          </template>
+          <BaseButton class="remove" tone="danger" @click="removing = true">Usuń mecz</BaseButton>
         </div>
       </footer>
     </section>
@@ -228,7 +235,7 @@ async function save(id: string, side: Side | null) {
     tone="primary"
     :busy="busy"
     @close="close"
-    @confirm="save(match.id, null)"
+    @confirm="save(match.id, () => auth.setWinner(match!.id, null))"
   >
     <small
       >Mecz #{{ match.number }}　/　{{ match.map
@@ -242,6 +249,27 @@ async function save(id: string, side: Side | null) {
     <p>Możesz ponownie wskazać zwycięzcę.</p>
     <p v-if="error" role="alert">{{ error }}</p>
   </ConfirmDialog>
+  <ConfirmDialog
+    v-if="removing && match"
+    class="panel-dialog undo-dialog"
+    title="Usuń mecz"
+    action="Usuń mecz"
+    :busy="busy"
+    @close="close"
+    @confirm="save(match.id, () => auth.removeMatch(match!.id))"
+  >
+    <small
+      >Mecz #{{ match.number }}　/　{{ match.map
+      }}{{ match.winner ? '　/　Wygrana ' + match.winner : '' }}</small
+    >
+    <h3>Usunąć mecz na zawsze?</h3>
+    <p>
+      Mecz zniknie z historii. Punkty, MMR i statystyki zostaną przeliczone tak, jakby się nie
+      odbył.
+    </p>
+    <p>Tego nie można cofnąć.</p>
+    <p v-if="error" role="alert">{{ error }}</p>
+  </ConfirmDialog>
   <ResultDialog
     v-if="winner && match"
     :winner="winner"
@@ -250,7 +278,7 @@ async function save(id: string, side: Side | null) {
     :busy="busy"
     :error="error"
     @close="close"
-    @confirm="save(match.id, winner)"
+    @confirm="save(match.id, () => auth.setWinner(match!.id, winner!))"
   />
 </template>
 <style scoped>
@@ -366,6 +394,10 @@ td button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+/* Below the two winner buttons the removal takes the whole row. */
+.remove:nth-child(3) {
+  grid-column: 1 / -1;
 }
 .undo-dialog {
   width: min(695px, 94vw);

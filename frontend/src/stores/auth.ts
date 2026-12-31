@@ -202,6 +202,8 @@ export const useAuth = defineStore('auth', () => {
     ranking: () => adminRequest('ranking', adminRankingSchema),
     matches: () => adminRequest('matches', matchListSchema),
     setWinner,
+    removeMatch: (id: string) =>
+      adminRequest('matches/' + id, matchListSchema, undefined, 'DELETE'),
     players: () => adminRequest('players', adminPlayerSchema.array()),
     savePlayer: (data: PlayerInput, id?: string) =>
       adminRequest(

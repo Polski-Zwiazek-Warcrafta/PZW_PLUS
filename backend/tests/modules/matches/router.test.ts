@@ -7,6 +7,7 @@ import { Refusal } from '../../../src/middleware/change.js';
 vi.mock('../../../src/modules/matches/state.js', () => ({
   changeWinner: vi.fn(),
   recordResult: vi.fn(),
+  removeMatch: vi.fn(),
   readMatches: vi.fn(async () => ({ season: 'S', editable: true, matches: [] })),
 }));
 
@@ -25,6 +26,16 @@ it('it should pass the winner or its removal together with the author', async ()
   expect(state.changeWinner).toHaveBeenCalledWith('a'.repeat(24), 'B', owner);
   await admin(path, 'DELETE');
   expect(state.changeWinner).toHaveBeenLastCalledWith('a'.repeat(24), null, owner);
+});
+
+it('it should remove a match only for the administrator', async () => {
+  const id = 'a'.repeat(24);
+  expect((await visit('/admin/matches/' + id, 'DELETE')).status).toBe(401);
+  expect((await admin('/matches/x', 'DELETE')).status).toBe(400);
+  expect(state.removeMatch).not.toHaveBeenCalled();
+  expect((await admin('/matches/' + id, 'DELETE')).body.season).toBe('S');
+  expect(state.removeMatch).toHaveBeenCalledWith(id, '000000000000000000000001');
+  expect(state.changeWinner).not.toHaveBeenCalled();
 });
 
 it('it should reject invalid winners, identifiers and stale corrections', async () => {

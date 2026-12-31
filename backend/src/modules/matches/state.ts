@@ -191,6 +191,18 @@ export async function changeWinner(matchId: string, winner: Side | null, actorId
   await commit(await settle(match as MatchDoc, winner, actorId, await nextOrder()));
 }
 
+/** Removes a match for good, together with everything it gave to its players and later matches. */
+export async function removeMatch(matchId: string, actorId: string) {
+  const season = await requireLeague();
+  const match = await Match.findOne({ _id: matchId, seasonId: season._id });
+  if (!match) throw new Refusal(404, 'missing_match');
+  const writes = match.winner
+    ? await settle(match as MatchDoc, null, actorId, await nextOrder())
+    : [];
+
+  await commit([...writes.filter((write) => !write.id.equals(match._id)), drop(match)]);
+}
+
 export async function readMatches(): Promise<MatchList> {
   const season = await Season.findOne({ phase: { $in: ['league', 'finals'] } });
   const matches = season ? await Match.find({ seasonId: season._id }).sort({ number: -1 }) : [];

@@ -4,7 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import MatchesPage from '../../src/pages/MatchesPage.vue';
 import { id, match, useDialogs } from '../support/data';
 
-const auth = reactive({ authenticated: true, matches: vi.fn(), setWinner: vi.fn() });
+const auth = reactive({
+  authenticated: true,
+  matches: vi.fn(),
+  setWinner: vi.fn(),
+  removeMatch: vi.fn(),
+});
 
 vi.mock('../../src/stores/auth', () => ({ useAuth: () => auth }));
 
@@ -121,7 +126,7 @@ it('it should show players the history without ratings and correction buttons', 
   expect(auth.matches).not.toHaveBeenCalled();
   expect(page.get('.page-head').text()).not.toContain('Panel streamera');
   expect(page.get('.details').text()).toContain('+3 pkt');
-  expect(page.get('.details').text()).not.toMatch(/MMR|Dewiacja|Cofnij|Liga jest zamknięta/);
+  expect(page.get('.details').text()).not.toMatch(/MMR|Dewiacja|Cofnij|Usuń|Liga jest zamknięta/);
   expect(page.find('.details button').exists()).toBe(false);
   page.unmount();
 });
@@ -140,4 +145,37 @@ it('it should drop ratings from the screen when the session ends', async () => {
   expect(page.text()).not.toContain('MMR');
   expect(page.find('dialog').exists()).toBe(false);
   page.unmount();
+});
+
+it('it should remove a match only after a confirmation', async () => {
+  auth.removeMatch.mockReset().mockResolvedValue({ ...list, matches: [older] });
+  const page = await render();
+  await page.get('.remove').trigger('click');
+  expect(page.get('dialog').text()).toContain('Mecz #7　/　Gnoll Wood　/　Wygrana A');
+  expect(page.get('dialog').text()).toContain('Tego nie można cofnąć.');
+  await page.findAll('dialog .actions button')[0]!.trigger('click');
+  expect(auth.removeMatch).not.toHaveBeenCalled();
+  await page.get('.remove').trigger('click');
+  await page.findAll('dialog .actions button')[1]!.trigger('click');
+  await flushPromises();
+  expect(auth.removeMatch).toHaveBeenCalledExactlyOnceWith(match.id);
+  expect(page.find('dialog').exists()).toBe(false);
+  expect(page.get('.details h2').text()).toBe('Mecz #6');
+  expect(page.findAll('tbody tr')).toHaveLength(1);
+});
+
+it('it should keep the confirmation open after a failed removal', async () => {
+  auth.removeMatch.mockReset().mockRejectedValue(new Error('missing_match'));
+  const page = await render();
+  await page.get('.remove').trigger('click');
+  await page.findAll('dialog .actions button')[1]!.trigger('click');
+  await flushPromises();
+  expect(page.get('dialog [role=alert]').text()).toContain('Mecz zmienił się');
+  expect(auth.matches).toHaveBeenCalledTimes(2);
+});
+
+it('it should not offer removal in a closed league', async () => {
+  auth.matches.mockResolvedValue({ ...list, editable: false });
+  const page = await render();
+  expect(page.find('.remove').exists()).toBe(false);
 });

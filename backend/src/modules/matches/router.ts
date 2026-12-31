@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { publicMatchListSchema, winnerSchema } from '@pzw/shared';
 import { Refusal, requireId, requireReady, respond } from '../../middleware/change.js';
-import { changeWinner, readMatches } from './state.js';
+import { changeWinner, readMatches, removeMatch } from './state.js';
 
 export function publicMatchesRouter(ready: () => boolean) {
   const router = Router();
@@ -32,6 +32,10 @@ export function matchesRouter(ready: () => boolean) {
       },
       readMatches,
     ),
+  );
+
+  router.delete('/:id', requireId, (req, res) =>
+    respond(res, () => removeMatch(String(req.params.id), res.locals.ownerId), readMatches),
   );
 
   router.delete('/:id/winner', requireId, (req, res) =>

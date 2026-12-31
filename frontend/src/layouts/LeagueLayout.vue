@@ -1,17 +1,41 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { usePreview } from '../stores/preview';
+import { useAuth } from '../stores/auth';
+import LoginDialog from '../components/shared/LoginDialog.vue';
 import { adminLinks, playerLinks } from '../router';
 import ApiStatus from '../components/shared/ApiStatus.vue';
-const preview = usePreview();
+const auth = useAuth();
+const showLogin = ref(false);
 const router = useRouter();
 const open = ref(false);
 
-function toggle() {
-  preview.streamer = !preview.streamer;
-  open.value = false;
-  if (adminLinks.includes(String(router.currentRoute.value.name))) void router.push('/');
+function refresh() {
+  void auth.restore();
+}
+
+onMounted(() => {
+  refresh();
+  window.addEventListener('focus', refresh);
+});
+
+onUnmounted(() => window.removeEventListener('focus', refresh));
+
+watch(
+  () => auth.authenticated,
+  (active) => {
+    if (!active && router.currentRoute.value.meta.admin) void router.replace('/');
+  },
+);
+
+function closeLogin() {
+  showLogin.value = false;
+  auth.error = '';
+}
+
+function loginSuccess() {
+  closeLogin();
+  void router.push('/sezony');
 }
 </script>
 <template>
@@ -27,7 +51,7 @@ function toggle() {
         <RouterLink v-for="name in playerLinks" :key="name" :to="{ name }" @click="open = false">{{
           name
         }}</RouterLink>
-        <template v-if="preview.streamer"
+        <template v-if="auth.authenticated"
           ><small>Panel streamera</small
           ><RouterLink
             v-for="name in adminLinks"
@@ -47,11 +71,32 @@ function toggle() {
           alt="Skill issue"
         />
 
-        <ApiStatus /><button class="btn" @click="toggle">
-          Widok {{ preview.streamer ? 'gracza' : 'streamera' }}
+        <ApiStatus />
+        <p v-if="auth.error && !showLogin" role="alert">{{ auth.error }}</p>
+        <button
+          v-if="auth.authenticated"
+          class="btn"
+          :disabled="auth.pending"
+          @click="
+            open = false;
+            auth.logout();
+          "
+        >
+          Wyloguj
+        </button>
+        <button
+          v-else
+          class="btn"
+          @click="
+            open = false;
+            showLogin = true;
+          "
+        >
+          Zaloguj jako streamer
         </button>
       </footer>
     </aside>
-    <main><slot /></main>
+    <main><slot v-if="!router.currentRoute.value.meta.admin || auth.authenticated" /></main>
+    <LoginDialog v-if="showLogin" @close="closeLogin" @success="loginSuccess" />
   </div>
 </template>

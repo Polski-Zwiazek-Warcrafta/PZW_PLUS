@@ -12,7 +12,18 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       strictPort: true,
       proxy: { '/api': 'http://127.0.0.1:' + PORT },
-      fs: { deny: ['.env', '.env.*', '**/.env', '**/.env.*', '**/*.{crt,pem}', '**/.git/**'] },
+      fs: {
+        deny: [
+          '.env',
+          '.env.*',
+          '**/.env',
+          '**/.env.*',
+          '**/*.{crt,pem}',
+          '**/.git/**',
+          '**/.history/**',
+          '**/backend/**',
+        ],
+      },
     },
     test: { environment: 'jsdom' },
   };

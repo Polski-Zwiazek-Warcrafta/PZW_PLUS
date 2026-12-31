@@ -12,8 +12,7 @@ const route = useRoute();
   <div class="cards">
     <section>
       <h2>Konto streamera</h2>
-      <p>KroLu · Organizator ligi</p>
-      <div class="line">Administratorzy <b>Paweł · Wiking · KroLu</b></div>
+      <p>Superadministrator · Organizator ligi</p>
     </section>
     <section>
       <h2>Punktacja</h2>

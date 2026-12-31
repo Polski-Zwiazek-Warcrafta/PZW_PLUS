@@ -1,0 +1,120 @@
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import {
+  channelsSchema,
+  sessionSchema,
+  adminPlayersSchema,
+  type Credentials,
+  type Session,
+} from '@pzw/shared';
+
+async function authRequest(path: string, credentials?: Credentials) {
+  return fetch('/api/auth/' + path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'X-PZW': '1', 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials ?? {}),
+    signal: AbortSignal.timeout(8000),
+  });
+}
+
+export const useAuth = defineStore('auth', () => {
+  const session = ref<Session | null>(null);
+  const authenticated = computed(() => !!session.value);
+  const error = ref('');
+  const pending = ref(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let restoring: Promise<void> | undefined;
+  let revision = 0;
+
+  function apply(value: Session | null) {
+    revision++;
+    clearTimeout(timer);
+    session.value = value;
+    if (value) timer = setTimeout(() => apply(null), Math.max(0, value.expiresAt - Date.now()));
+  }
+
+  function restore() {
+    if (restoring) return restoring;
+    if (pending.value) return Promise.resolve();
+    const version = revision;
+
+    restoring = (async () => {
+      try {
+        const response = await authRequest('session');
+        const data = response.ok ? sessionSchema.parse(await response.json()) : null;
+        if (version === revision) apply(data);
+      } catch {
+        if (version === revision) apply(null);
+      } finally {
+        restoring = undefined;
+      }
+    })();
+
+    return restoring;
+  }
+
+  async function login(credentials: Credentials) {
+    if (pending.value) return false;
+    pending.value = true;
+    error.value = '';
+    revision++;
+    try {
+      const response = await authRequest('login', credentials);
+      if (!response.ok) {
+        error.value =
+          response.status === 429
+            ? 'Za dużo prób. Spróbuj ponownie za minutę.'
+            : response.status === 401
+              ? 'Nieprawidłowy login lub hasło.'
+              : 'Logowanie niedostępne. Spróbuj ponownie.';
+        return false;
+      }
+      apply(sessionSchema.parse(await response.json()));
+      return true;
+    } catch {
+      error.value = 'Nie udało się połączyć z serwerem.';
+      return false;
+    } finally {
+      pending.value = false;
+    }
+  }
+
+  async function logout() {
+    if (pending.value) return;
+    pending.value = true;
+    error.value = '';
+    revision++;
+    try {
+      const response = await authRequest('logout');
+      if (!response.ok) throw new Error();
+      apply(null);
+    } catch {
+      error.value = 'Nie udało się wylogować. Spróbuj ponownie.';
+    } finally {
+      pending.value = false;
+    }
+  }
+
+  async function adminGet<T>(path: string, schema: { parse: (input: unknown) => T }): Promise<T> {
+    const token = session.value?.token;
+    if (!token) throw new Error('Unauthorized');
+    const response = await fetch('/api/admin/' + path, {
+      headers: { Authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.status === 401 && session.value?.token === token) apply(null);
+    if (!response.ok || session.value?.token !== token) throw new Error('Unavailable');
+    return schema.parse(await response.json());
+  }
+
+  function players() {
+    return adminGet('players', adminPlayersSchema);
+  }
+
+  function integrations() {
+    return adminGet('integrations', channelsSchema);
+  }
+
+  return { integrations, session, authenticated, pending, error, restore, login, logout, players };
+});

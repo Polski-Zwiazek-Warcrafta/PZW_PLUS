@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 
-const { uri, options, port } = loadConfig();
-const server = createApp(() => mongoose.connection.readyState === 1);
+const { uri, options, port, admin, secureCookies } = loadConfig();
+const server = createApp(() => mongoose.connection.readyState === 1, admin, secureCookies);
 let stopping = false;
 let retry: NodeJS.Timeout | undefined;
 

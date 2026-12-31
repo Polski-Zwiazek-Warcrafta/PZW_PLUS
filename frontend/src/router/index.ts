@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router';
 import HomePage from '../pages/HomePage.vue';
-import { usePreview } from '../stores/preview';
+import { useAuth } from '../stores/auth';
 export const playerLinks = [
   'Ranking',
   'Lobby',
@@ -44,7 +44,12 @@ export function makeRouter(history: RouterHistory = createWebHistory()) {
     ],
   });
 
-  router.beforeEach((to) => (to.meta.admin && !usePreview().streamer ? '/' : true));
+  router.beforeEach(async (to) => {
+    if (!to.meta.admin) return true;
+    const auth = useAuth();
+    await auth.restore();
+    return auth.authenticated || '/';
+  });
 
   return router;
 }

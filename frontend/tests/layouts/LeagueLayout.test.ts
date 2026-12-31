@@ -1,11 +1,12 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { createMemoryHistory } from 'vue-router';
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
 import LeagueLayout from '../../src/layouts/LeagueLayout.vue';
 import { makeRouter } from '../../src/router';
 
 it('it should show one navigation menu and close the mobile drawer after selecting a page', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
   const router = makeRouter(createMemoryHistory());
   const wrapper = mount(LeagueLayout, {
     global: { plugins: [createPinia(), router], stubs: { ApiStatus: true } },
@@ -23,4 +24,44 @@ it('it should show one navigation menu and close the mobile drawer after selecti
   expect(menu.attributes('aria-expanded')).toBe('false');
   expect(wrapper.get('aside').classes()).not.toContain('open');
   wrapper.unmount();
+  vi.unstubAllGlobals();
+});
+
+it('it should open the login dialog and enter seasons after a successful login', async () => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: vi.fn(),
+  });
+  let active = false;
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) => {
+      if (path.endsWith('/login')) active = true;
+      return active
+        ? Response.json({ role: 'superadmin', token: 'test', expiresAt: Date.now() + 60000 })
+        : new Response(null, { status: 401 });
+    }),
+  );
+
+  const router = makeRouter(createMemoryHistory());
+  const wrapper = mount(LeagueLayout, {
+    global: { plugins: [createPinia(), router], stubs: { ApiStatus: true } },
+  });
+  try {
+    await router.isReady();
+    await flushPromises();
+    await wrapper.get('footer button').trigger('click');
+    await wrapper.get('input[name=login]').setValue('sample');
+    await wrapper.get('input[type=password]').setValue('fake');
+    await wrapper.get('form').trigger('submit');
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/sezony'));
+
+    expect(wrapper.find('dialog').exists()).toBe(false);
+  } finally {
+    wrapper.unmount();
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    vi.unstubAllGlobals();
+  }
 });

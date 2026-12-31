@@ -6,7 +6,16 @@ import App from '../../src/App.vue';
 import { makeRouter } from '../../src/router';
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ready: true })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) =>
+      path === '/api/auth/session'
+        ? Response.json({ role: 'superadmin', token: 'sample', expiresAt: Date.now() + 60000 })
+        : path === '/api/admin/players'
+          ? Response.json([])
+          : Response.json({ ready: true }),
+    ),
+  );
 });
 
 afterEach(() => {
@@ -54,7 +63,8 @@ it('it should redirect player previews away from streamer pages', async () => {
   const { router, wrapper, click } = await renderApp();
   await router.push('/gracze');
   await flushPromises();
-  await click('Widok gracza');
+  await click('Wyloguj');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
   await router.push('/sezony');
   await flushPromises();
   expect(router.currentRoute.value.path).toBe('/');

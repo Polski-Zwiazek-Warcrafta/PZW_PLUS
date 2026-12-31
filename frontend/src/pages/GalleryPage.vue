@@ -95,6 +95,9 @@ function reset() {
         Podgląd</small
       >
       <h1>Komponenty</h1>
+      <button class="btn" @click="preview.streamer = !preview.streamer">
+        Widok {{ preview.streamer ? 'gracza' : 'streamera' }}
+      </button>
       <p>Interfejs ligi 3v3 · Dane przykładowe</p>
     </div>
     <HeroArt />

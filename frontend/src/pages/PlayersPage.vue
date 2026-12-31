@@ -3,19 +3,20 @@ import { useRoute } from 'vue-router';
 import BaseTable from '../components/base/BaseTable.vue';
 import RaceBadge from '../components/shared/RaceBadge.vue';
 const route = useRoute();
-const profiles = [
-  ['Wiking', 'Nocne elfy', '1893', '83', 'YouTube'],
-  ['Rezun', 'Nieumarli', '1871', '86', 'Twitch'],
-  ['Maras', 'Ludzie', '1849', '89', 'Twitch'],
-  ['Varg', 'Ludzie', '1827', '92', 'YouTube'],
-  ['K2Size', 'Orki', '1805', '95', 'Twitch'],
-  ['KroLu', 'Nocne elfy', '1783', '98', 'Twitch'],
-  ['DwieTwarze', 'Nocne elfy', '1761', '101', 'YouTube'],
-  ['Hermeus', 'Nieumarli', '1739', '104', 'Twitch'],
-  ['eLKeWLo', 'Ludzie', '1717', '107', 'Twitch'],
-  ['Kiszon', 'Ludzie', '1695', '110', 'YouTube'],
-  ['Atobos', 'Orki', '1673', '113', 'Twitch'],
-] as const;
+import { ref, onMounted } from 'vue';
+import type { AdminPlayer } from '@pzw/shared';
+import { useAuth } from '../stores/auth';
+const auth = useAuth();
+const profiles = ref<AdminPlayer[]>([]);
+const failed = ref(false);
+
+onMounted(async () => {
+  try {
+    profiles.value = await auth.players();
+  } catch {
+    failed.value = true;
+  }
+});
 </script>
 <template>
   <header>
@@ -26,8 +27,12 @@ const profiles = [
   </header>
   <section>
     <h2>Zawodnicy</h2>
-    <BaseTable :headers="['Nick', 'Rasa', 'MMR', 'Dewiacja', 'Konto']"
-      ><tr v-for="[name, race, mmr, dev, account] in profiles" :key="name">
+    <p v-if="failed" role="alert">Nie udało się pobrać zawodników.</p>
+    <BaseTable v-else :headers="['Nick', 'Rasa', 'MMR', 'Dewiacja', 'Konto']"
+      ><tr
+        v-for="{ nick: name, race, mmr, deviation: dev, platform: account } in profiles"
+        :key="name"
+      >
         <td>{{ name }}</td>
         <td><RaceBadge :race="race" /></td>
         <td>{{ mmr }}</td>

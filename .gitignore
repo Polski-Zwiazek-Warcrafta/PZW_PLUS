@@ -8,3 +8,4 @@ coverage/
 *.tsbuildinfo
 .vite/
 .DS_Store
+.history/

@@ -6,7 +6,7 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'Settings', meta: { admi
 
 it('it should render settings preview content', () => {
   const page = mount(SettingsPage);
-  expect(page.text()).toContain('Administratorzy');
+  expect(page.text()).toContain('Superadministrator');
   expect(page.text()).toContain('+3');
   expect(page.text()).toContain('+4');
   expect(page.text()).toContain('−1');

@@ -18,7 +18,7 @@ const functions = [
 ];
 
 export default [
-  { ignores: ['**/dist/**', '**/coverage/**'] },
+  { ignores: ['**/.history/**', '**/dist/**', '**/coverage/**'] },
   {
     files: ['**/*.{js,ts,vue}'],
     languageOptions: { parser: tsParser },

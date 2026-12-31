@@ -16,6 +16,7 @@ export function getConfig(env: NodeJS.ProcessEnv) {
   return {
     port,
     uri: 'mongodb://' + host,
+    secureCookies: env.NODE_ENV === 'production',
     options: {
       dbName: required('DB_NAME'),
       authSource: required('DB_NAME'),
@@ -25,6 +26,7 @@ export function getConfig(env: NodeJS.ProcessEnv) {
       autoIndex: false,
       serverSelectionTimeoutMS: 5000,
     },
+    admin: { login: required('ADMIN_LOGIN'), password: required('ADMIN_PASS') },
   };
 }
 

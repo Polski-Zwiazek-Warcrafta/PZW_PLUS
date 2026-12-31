@@ -5,12 +5,12 @@ import BaseInput from '../components/base/BaseInput.vue';
 import type { SeasonAction, CreateSeason, SeasonPanel } from '@pzw/shared';
 import { useAuth } from '../stores/auth';
 import BaseButton from '../components/base/BaseButton.vue';
-import SeasonDialog from '../components/shared/SeasonDialog.vue';
+import SeasonForm from '../components/shared/SeasonForm.vue';
 import Toast from '../components/shared/Toast.vue';
 const auth = useAuth();
 const panel = ref<SeasonPanel>();
 const loading = ref(true);
-const open = ref(false);
+
 const saving = ref(false);
 const notice = ref('');
 const error = ref('');
@@ -32,11 +32,9 @@ async function start(data: CreateSeason) {
   error.value = '';
   try {
     panel.value.active = await auth.startSeason(data);
-    open.value = false;
     notice.value = 'Sezon rozpoczęty';
   } catch (e) {
     if (e instanceof Error && e.message === 'active_season') {
-      open.value = false;
       notice.value = 'Inny sezon jest już aktywny.';
       await load();
     } else
@@ -55,12 +53,7 @@ const suggestion = computed(
     'Sezon ' + String((panel.value?.closed?.length ?? 0) + (active.value ? 2 : 1)).padStart(2, '0'),
 );
 
-function create() {
-  if (active.value) return;
-  error.value = '';
-  open.value = true;
-}
-
+const showFinalistError = ref(false);
 const missing = computed(() =>
   Math.max(0, (active.value?.finalists ?? 0) - (panel.value?.players ?? 0)),
 );
@@ -80,6 +73,8 @@ const valid = computed(() =>
 );
 
 function ask(row: { name: string; id: string }, action: SeasonAction['action']) {
+  showFinalistError.value = action === 'finals' && missing.value > 0;
+  if (showFinalistError.value) return;
   target.value = { id: row.id, name: row.name, action };
   confirmation.value = '';
   error.value = '';
@@ -159,21 +154,16 @@ onMounted(load);
         </div>
       </div>
       <template v-if="active">
-        <p>
-          TOP 4 od {{ active.minimumGames }} gier<span v-if="active.phase === 'league' && missing">
-            · Do finałów brakuje {{ missing }} z {{ active.finalists }} graczy</span
-          >
-        </p>
-        <div class="flex gap-5 flex-wrap">
-          <BaseButton
-            v-if="active.phase === 'league'"
-            :disabled="missing > 0"
-            tone="primary"
-            @click="ask(active, 'finals')"
+        <p>TOP 4 od {{ active.minimumGames }} gier</p>
+        <div class="season-actions">
+          <BaseButton v-if="active.phase === 'league'" tone="primary" @click="ask(active, 'finals')"
             >Zakończ fazę ligową</BaseButton
           >
           <BaseButton v-else tone="primary" @click="ask(active, 'close')">Zakończ sezon</BaseButton>
           <BaseButton @click="ask(active, 'delete')">Usuń sezon</BaseButton>
+          <p v-if="showFinalistError && missing" role="alert">
+            Nie można zakończyć fazy ligowej bez {{ active.finalists }} finalistów.
+          </p>
         </div>
       </template>
       <p v-else>Brak aktywnego sezonu. Ustal zasady kwalifikacji i rozpocznij sezon.</p>
@@ -192,36 +182,17 @@ onMounted(load);
     </section>
     <section class="new-season">
       <h2>Nowy sezon</h2>
-      <div class="summary">
-        <div
-          v-for="(value, label) in {
-            'Nazwa sezonu': suggestion,
-            'Liczba finalistów': 15,
-            'Minimum gier do TOP 4 MMR': 40,
-          }"
-          :key="label"
-        >
-          {{ label }}<b>{{ value }}</b>
-        </div>
-      </div>
-      <p>
-        {{
-          active ? 'Najpierw zakończ bieżący sezon.' : 'Ustawienia możesz zmienić przed startem.'
-        }}
-      </p>
-      <BaseButton :disabled="!!active" :tone="active ? 'secondary' : 'primary'" @click="create"
-        >Utwórz sezon</BaseButton
-      >
+      <SeasonForm
+        :key="active?.id ?? 'new'"
+        :suggestion="suggestion"
+        :active="!!active"
+        :busy="saving"
+        :error="target ? '' : error"
+        @start="start"
+        @edit="error = ''"
+      />
     </section>
   </div>
-  <SeasonDialog
-    v-if="open && panel"
-    :suggestion="suggestion"
-    :busy="saving"
-    :error="error"
-    @close="open = false"
-    @start="start"
-  />
   <BaseDialog
     v-if="target"
     class="season-change"
@@ -443,6 +414,16 @@ onMounted(load);
   color: #a4acbf;
   max-width: 76%;
 }
+.season-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+.current p[role='alert'] {
+  flex-basis: 100%;
+  margin: 12px 0 0;
+  color: #ff9595;
+}
 .current button {
   width: 175px;
   max-width: 100%;
@@ -458,35 +439,6 @@ onMounted(load);
   flex-direction: column;
   align-self: start;
   min-height: 712px;
-}
-.summary {
-  margin-top: 48px;
-  display: grid;
-  gap: 28px;
-  font-size: 15px;
-  line-height: 18px;
-  color: #a4acbf;
-  font-weight: 700;
-}
-.summary b {
-  display: block;
-  font-size: 18px;
-  color: #f4f6fc;
-  background: #1c1c24;
-  margin-top: 11px;
-  padding: 17px 18px;
-  line-height: 21px;
-  border-radius: 8px;
-}
-.new-season p {
-  margin: 127px 0 69px;
-  color: #f9cb65;
-  font-size: 15px;
-  line-height: 18px;
-  font-weight: 700;
-}
-.new-season button {
-  height: 46px;
 }
 .archive {
   min-height: 320px;
@@ -526,12 +478,6 @@ onMounted(load);
     grid-area: 2/1;
     min-height: 0;
   }
-  .new-season p {
-    margin: 36px 0;
-  }
-  .summary {
-    margin-top: 24px;
-  }
   .archive {
     min-height: 0;
   }
@@ -545,6 +491,16 @@ onMounted(load);
   .current strong {
     line-height: 1.15;
     margin: 24px 0;
+  }
+  .season-actions {
+    flex-direction: column;
+  }
+  .season-actions button:nth-child(2) {
+    order: 1;
+    margin-top: 20px;
+  }
+  .current p[role='alert'] {
+    flex-basis: auto;
   }
   .current img {
     height: 130px;

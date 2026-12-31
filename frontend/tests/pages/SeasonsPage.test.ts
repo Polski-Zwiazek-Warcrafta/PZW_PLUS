@@ -30,13 +30,12 @@ it('it should reload after an unavailable database or a concurrent start', async
     .mockResolvedValueOnce({ active: null })
     .mockResolvedValueOnce({ active });
   auth.startSeason.mockRejectedValueOnce(new Error('active_season'));
-  const page = mount(SeasonsPage, { global: { stubs: { SeasonDialog: true } } });
+  const page = mount(SeasonsPage);
   await flushPromises();
   await page.get('button').trigger('click');
   await flushPromises();
   expect(page.text()).toContain('Brak aktywnego sezonu');
-  await page.get('button').trigger('click');
-  page.getComponent({ name: 'SeasonDialog' }).vm.$emit('start', active);
+  await page.get('.new-season form').trigger('submit');
   await flushPromises();
   expect(page.text()).toContain('Liga');
   expect(page.text()).toContain('Inny sezon');
@@ -56,24 +55,38 @@ afterEach(() => {
 });
 
 it.each([
+  [0, 15, true],
   [14, 15, true],
   [15, 15, false],
   [11, 12, true],
   [12, 12, false],
-] as const)('it should check %i players for %i finalists', async (players, finalists, disabled) => {
-  auth.seasonPanel.mockResolvedValue({ players, active: { ...active, finalists }, closed: [] });
-  const page = mount(SeasonsPage);
-  await flushPromises();
-  expect(page.text()).not.toContain('/ 1 aktywny sezon');
-  expect(page.get('.current button').element.hasAttribute('disabled')).toBe(disabled);
-  if (!disabled) {
-    await page.get('.current button').trigger('click');
-    await page.get('form').trigger('submit');
+] as const)(
+  'it should check %i players for %i finalists',
+  async (players, finalists, insufficient) => {
+    auth.seasonPanel.mockResolvedValue({ players, active: { ...active, finalists }, closed: [] });
+    const page = mount(SeasonsPage);
     await flushPromises();
-    expect(auth.changeSeason).toHaveBeenCalledWith('1', { action: 'finals' });
-  } else expect(page.text()).toContain('brakuje 1');
-  page.unmount();
-});
+    expect(page.text()).not.toContain('/ 1 aktywny sezon');
+    expect(page.text()).not.toContain('Do finałów brakuje');
+    expect(page.find('[role=alert]').exists()).toBe(false);
+    const button = page.get('.current button');
+    expect(button.attributes('disabled')).toBeUndefined();
+    await button.trigger('click');
+    if (!insufficient) {
+      expect(page.find('[role=alert]').exists()).toBe(false);
+      await page.get('dialog form').trigger('submit');
+      await flushPromises();
+      expect(auth.changeSeason).toHaveBeenCalledWith('1', { action: 'finals' });
+    } else {
+      expect(page.get('.current [role=alert]').text()).toBe(
+        `Nie można zakończyć fazy ligowej bez ${finalists} finalistów.`,
+      );
+      expect(page.find('dialog').exists()).toBe(false);
+      expect(auth.changeSeason).not.toHaveBeenCalled();
+    }
+    page.unmount();
+  },
+);
 
 it.each([true, false])(
   'it should require matching confirmation for active status %s',
@@ -85,14 +98,14 @@ it.each([true, false])(
     });
     const page = mount(SeasonsPage);
     await flushPromises();
-    await page.get(isActive ? '.current button:last-child' : '.archive button').trigger('click');
+    await page.get(isActive ? '.current button:nth-child(2)' : '.archive button').trigger('click');
     const input = page.get('[name=confirmation]');
     await input.setValue('liga');
-    expect(page.get('button[type=submit]').attributes('disabled')).toBeDefined();
-    await page.get('form').trigger('submit');
+    expect(page.get('dialog button[type=submit]').attributes('disabled')).toBeDefined();
+    await page.get('dialog form').trigger('submit');
     expect(auth.changeSeason).not.toHaveBeenCalled();
     await input.setValue('Liga');
-    await page.get('form').trigger('submit');
+    await page.get('dialog form').trigger('submit');
     await flushPromises();
     expect(auth.changeSeason).toHaveBeenCalledWith('1', { action: 'delete', name: 'Liga' });
     expect(page.find('dialog').exists()).toBe(false);
@@ -109,15 +122,40 @@ it('it should require three distinct names before closing finals', async () => {
   const page = mount(SeasonsPage);
   await flushPromises();
   await page.get('.current button').trigger('click');
-  const inputs = page.findAll('input');
+  const inputs = page.findAll('dialog input');
   for (const [i, name] of ['Blue', 'A', 'B', 'B'].entries()) await inputs[i]!.setValue(name);
-  expect(page.get('button[type=submit]').attributes('disabled')).toBeDefined();
+  expect(page.get('dialog button[type=submit]').attributes('disabled')).toBeDefined();
   await inputs[3]!.setValue('C');
-  await page.get('form').trigger('submit');
+  await page.get('dialog form').trigger('submit');
   await flushPromises();
   expect(auth.changeSeason).toHaveBeenCalledWith('1', {
     action: 'close',
     result: { team: 'Blue', players: ['A', 'B', 'C'], losses: 0 },
   });
+  page.unmount();
+});
+
+it('it should edit all fields and start another season immediately after deleting the active one', async () => {
+  auth.seasonPanel
+    .mockResolvedValueOnce({ active, players: 0, closed: [] })
+    .mockResolvedValueOnce({ active: null, players: 0, closed: [] });
+  const draft = { name: 'Zima', finalists: 12, minimumGames: 0 };
+  auth.startSeason.mockResolvedValueOnce({ ...active, ...draft, id: '2' });
+  const page = mount(SeasonsPage);
+  await flushPromises();
+  expect(page.findAll('fieldset:disabled input')).toHaveLength(3);
+  await page.get('.current button:nth-child(2)').trigger('click');
+  await page.get('[name=confirmation]').setValue(active.name);
+  await page.get('dialog form').trigger('submit');
+  await flushPromises();
+  expect(page.findAll('fieldset:enabled input')).toHaveLength(3);
+  await page.get('[name=name]').setValue('Zima');
+  await page.get('[name=finalists]').setValue('12');
+  await page.get('[name=minimumGames]').setValue('0');
+  expect(page.find('dialog').exists()).toBe(false);
+  await page.get('.new-season form').trigger('submit');
+  await flushPromises();
+  expect(auth.startSeason).toHaveBeenCalledWith(draft);
+  expect(page.get('.current strong').text()).toBe('Zima');
   page.unmount();
 });

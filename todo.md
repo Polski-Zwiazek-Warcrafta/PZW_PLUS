@@ -86,9 +86,9 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 
 - [x] Tworzyć sezon bez wyboru map, również przy pustej bibliotece.
 
-- [x] Dodać w panelu streamera formularz tworzenia sezonu z własną nazwą (np. „Sezon 1”), liczbą finalistów (domyślnie 15) i minimalną liczbą gier do TOP 4 MMR (domyślnie 40). Zapisać ustawienia
+- [x] Dodać w panelu streamera formularz bezpośrednio w karcie „Nowy sezon”, bez dodatkowego dialogu, z własną nazwą (np. „Sezon 1”), liczbą finalistów (domyślnie 15) i minimalną liczbą gier do TOP 4 MMR (domyślnie 40). Zapisać ustawienia
       osobno dla każdego sezonu.
-- [x] Sprawdzić, czy liczba finalistów pozwala utworzyć pełne trójki i rozegrać finał między dwiema drużynami.
+- [x] W karcie i API wymagać co najmniej 6 finalistów i podzielności przez 3. Pokazać błąd pod polem i zablokować utworzenie sezonu.
 - [x] W danym momencie tylko jeden aktywny sezon, również podczas finałów. Zablokować start drugiego sezonu także przy równoczesnej próbie dwóch administratorów.
 - [x] Po starcie sezonu zablokować próg gier TOP 4 i liczbę finalistów. Nowe wartości można ustalić przy tworzeniu kolejnego sezonu. Nie zmniejszać automatycznie liczby finalistów.
 - [x] Każdy gracz może rozegrać dowolną liczbę meczów. Próg gier (domyślnie 40) dotyczy wyłącznie kwalifikacji do TOP 4 MMR.
@@ -100,7 +100,7 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 
 ### Zamykanie i usuwanie sezonów
 
-- [x] Zablokować zamknięcie ligi w panelu i API, gdy w sezonie jest mniej zawodników niż finalistów (domyślnie 15). Pokazać liczbę brakujących osób. Próg gier do TOP 4 nie ogranicza udziału w finałach.
+- [x] Zablokować zamknięcie ligi w panelu i API, gdy w sezonie jest mniej zawodników niż finalistów (domyślnie 15). Przycisk „Zakończ fazę ligową” pozostaje aktywny. Dopiero po kliknięciu pokazać pod nim komunikat „Nie można zakończyć fazy ligowej bez 15 finalistów.” z liczbą z ustawień sezonu. Próg gier do TOP 4 nie ogranicza udziału w finałach.
 - [x] Wymagać dokładnego przepisania nazwy w dialogu usuwania sezonu, również w archiwum. Potwierdzenie sprawdzać też na serwerze.
 
 - [x] Umożliwić streamerowi otwarcie rozgrywek, zamknięcie fazy ligowej, przejście do fazy finałowej i zakończenie sezonu po wpisaniu mistrzów i wyniku BO5. Obsługa turnieju pozostaje w etapie 11. Zachować ranking z momentu zamknięcia ligi.

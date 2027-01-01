@@ -14,3 +14,17 @@ it('it should expose a keyboard accessible table with scoped headings and slotte
 
   expect(table.get('tbody td').text()).toBe('Wiking');
 });
+
+it('it should turn chosen headings into sorting buttons and announce the direction', async () => {
+  const table = mount(BaseTable, { props: { headers: ['Nick', 'Profil'], sortable: ['Nick'] } });
+  const [nick, profile] = table.findAll('th');
+  expect(profile!.find('button').exists()).toBe(false);
+  expect(nick!.attributes('aria-sort')).toBeUndefined();
+  await nick!.get('button').trigger('click');
+  expect(table.emitted('sort')).toEqual([['Nick']]);
+  await table.setProps({ sorted: { name: 'Nick', descending: false } });
+  expect(nick!.attributes('aria-sort')).toBe('ascending');
+  await table.setProps({ sorted: { name: 'Nick', descending: true } });
+  expect(nick!.attributes('aria-sort')).toBe('descending');
+  expect(profile!.attributes('aria-sort')).toBeUndefined();
+});

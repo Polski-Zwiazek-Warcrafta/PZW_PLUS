@@ -104,3 +104,37 @@ it('it should show changes made elsewhere at once', async () => {
   expect(page.get('tbody').text()).toContain('Nowy nick');
   page.unmount();
 });
+
+it('it should sort every column in both directions and keep the order while searching', async () => {
+  const last = { ...other, id: id('2'), nick: 'Żubr', race: 'Ludzie' as const };
+  auth.players.mockResolvedValue([
+    { ...player, mmr: 1500, deviation: 100 },
+    { ...last, mmr: 900, deviation: 180 },
+    { ...other, mmr: 1000.5, deviation: 80 },
+  ]);
+  const page = await render();
+
+  const nicks = () => page.findAll('tbody tr td:first-child').map((cell) => cell.text());
+
+  const click = (i: number) => page.findAll('th button')[i]!.trigger('click');
+
+  expect(page.findAll('th button')).toHaveLength(5);
+  expect(nicks()).toEqual(['Wiking', 'Żubr', 'Rezun']);
+  await click(0);
+  expect(nicks()).toEqual(['Rezun', 'Wiking', 'Żubr']);
+  await click(0);
+  expect(nicks()).toEqual(['Żubr', 'Wiking', 'Rezun']);
+  await click(2);
+  expect(nicks()).toEqual(['Wiking', 'Rezun', 'Żubr']);
+  await click(2);
+  expect(nicks()).toEqual(['Żubr', 'Rezun', 'Wiking']);
+  await click(3);
+  expect(nicks()).toEqual(['Żubr', 'Wiking', 'Rezun']);
+  await click(1);
+  expect(nicks()).toEqual(['Żubr', 'Rezun', 'Wiking']);
+  await click(4);
+  // Equal values are ordered by nickname.
+  expect(nicks()).toEqual(['Rezun', 'Żubr', 'Wiking']);
+  await page.get('input').setValue('r');
+  expect(nicks()).toEqual(['Rezun', 'Żubr']);
+});

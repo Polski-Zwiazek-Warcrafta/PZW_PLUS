@@ -19,14 +19,39 @@ const failed = ref(false);
 const search = ref('');
 const notice = ref('');
 const edited = ref<{ profile: AdminPlayer | null }>();
+const sorted = ref<{ name: string; descending: boolean }>();
+const columns: Record<string, (player: AdminPlayer) => string | number> = {
+  Nick: (player) => player.nick,
+  Rasa: (player) => player.race,
+  MMR: (player) => player.mmr,
+  Dewiacja: (player) => player.deviation,
+  Konto: (player) => describe(player.accounts),
+};
 const rows = computed(() => {
   const text = search.value.trim().toLowerCase();
-  return (players.value ?? []).filter((player) =>
+  const found = (players.value ?? []).filter((player) =>
     [player.nick, ...player.accounts.map((account) => account.handle)].some((value) =>
       value.toLowerCase().includes(text),
     ),
   );
+  if (!sorted.value) return found;
+  const read = columns[sorted.value.name]!;
+  const sign = sorted.value.descending ? -1 : 1;
+  return found.sort((a, b) => sign * compare(read(a), read(b)) || compare(a.nick, b.nick));
 });
+
+function compare(a: string | number, b: string | number) {
+  return typeof a === 'number' && typeof b === 'number'
+    ? a - b
+    : String(a).localeCompare(String(b), 'pl', { numeric: true });
+}
+
+// The first click shows the highest ratings or the beginning of the alphabet.
+function sort(name: string) {
+  const same = sorted.value?.name === name;
+  const ratings = name === 'MMR' || name === 'Dewiacja';
+  sorted.value = { name, descending: same ? !sorted.value!.descending : ratings };
+}
 
 // Two accounts on one platform are shown as "Twitch ×2".
 function describe(accounts: AdminPlayer['accounts']) {
@@ -97,7 +122,12 @@ function saved(list: AdminPlayer[]) {
         placeholder="Szukaj gracza…"
       />
     </header>
-    <BaseTable :headers="['Nick', 'Rasa', 'MMR', 'Dewiacja', 'Konto', 'Profil']">
+    <BaseTable
+      :headers="[...Object.keys(columns), 'Profil']"
+      :sortable="Object.keys(columns)"
+      :sorted="sorted"
+      @sort="sort"
+    >
       <tr v-for="player in rows" :key="player.id">
         <td>
           <b>{{ player.nick }}</b>

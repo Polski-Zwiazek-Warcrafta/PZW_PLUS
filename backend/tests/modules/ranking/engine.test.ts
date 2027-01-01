@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  arrangeTeams,
   balanceMessage,
   balanceTeams,
   rateMatch,
@@ -339,4 +340,37 @@ describe('balanceTeams', () => {
 
     expect(() => balanceTeams([...players.slice(1), players[1]!])).toThrow(RangeError);
   });
+});
+
+describe('arrangeTeams', () => {
+  const players = team('p', [
+    [1000, 100],
+    [1000, 100],
+    [1000, 100],
+    [1000, 100],
+    [1000, 100],
+    [1000, 100],
+  ]);
+
+  const ids = (rows: Player[]) => rows.map((p) => p.id).join(' ');
+
+  it('it should keep the chosen sides and their order', () => {
+    const result = arrangeTeams(players, ['p4', 'p0', 'p5', 'p3', 'p2', 'p1']);
+    expect([ids(result.teamA), ids(result.teamB)]).toEqual(['p4 p0 p5', 'p3 p2 p1']);
+    expect(result.manual).toBe(true);
+  });
+
+  it('it should not call the automatic split with swapped sides a manual one', () => {
+    const result = arrangeTeams(players, ['p3', 'p4', 'p5', 'p0', 'p1', 'p2']);
+    expect(ids(result.teamA)).toBe('p3 p4 p5');
+    expect(result.manual).toBe(false);
+  });
+
+  it.each([[[]], [['p0', 'p1', 'p2', 'p3', 'p4', 'gone']], [['p0', 'p0', 'p2', 'p3', 'p4', 'p5']]])(
+    'it should fall back to the automatic split for %j',
+    (order) => {
+      const automatic = { ...balanceTeams(players), manual: false };
+      expect(arrangeTeams(players, order)).toEqual(automatic);
+    },
+  );
 });

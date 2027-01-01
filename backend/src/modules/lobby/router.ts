@@ -4,6 +4,7 @@ import {
   linkInputSchema,
   playerInputSchema,
   publicLobbySchema,
+  orderSchema,
   selectionSchema,
   signupInputSchema,
   winnerSchema,
@@ -24,6 +25,7 @@ import {
   editSquad,
   refuseWhileEditing,
   removeLobby,
+  orderSquad,
   selectPlayer,
 } from './squads.js';
 import { accountUrl, currentRound, readLobby, readQueuePlayers } from './state.js';
@@ -280,6 +282,8 @@ export function lobbyRouter(ready: () => boolean) {
   action('/selection', 'put', (id, body) =>
     selectPlayer(id, parse(selectionSchema, body, 'invalid_selection')),
   );
+
+  action('/order', 'put', (id, body) => orderSquad(id, parse(orderSchema, body, 'invalid_order')));
 
   action('/approve', 'post', (id, body) =>
     approveSquad(id, parse(approvalSchema, body, 'invalid_approval').accept),

@@ -248,6 +248,8 @@ const editorSchema = z.object({
   teamA: z.array(ratedPlayerSchema),
   teamB: z.array(ratedPlayerSchema),
   balance: balanceSchema.nullable(),
+  // The streamer changed the sides, so they differ from the automatic split.
+  manual: z.boolean(),
 });
 export type SquadEditor = z.infer<typeof editorSchema>;
 // The last three belong to YouTube: no live stream, no working API key, used up daily limit.
@@ -285,6 +287,17 @@ export const adminLobbySchema = publicLobbySchema.extend({
 export type AdminLobby = z.infer<typeof adminLobbySchema>;
 export const selectionSchema = z.object({ playerId: objectId, selected: z.boolean() }).strict();
 export type Selection = z.infer<typeof selectionSchema>;
+/** Sides set by the streamer, first the three players of team A. Null brings back the automatic split. */
+export const orderSchema = z
+  .object({
+    order: z
+      .array(objectId)
+      .length(6)
+      .refine((ids) => new Set(ids).size === 6)
+      .nullable(),
+  })
+  .strict();
+export type Order = z.infer<typeof orderSchema>;
 export const approvalSchema = z.object({ accept: z.boolean() }).strict();
 export type Approval = z.infer<typeof approvalSchema>;
 export const winnerSchema = z.object({ winner: sideSchema }).strict();

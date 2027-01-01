@@ -96,6 +96,17 @@ export function balanceTeams<T extends Player>(players: T[]) {
   return best!;
 }
 
+/** Uses the sides set by the streamer, as long as they describe exactly these six players. */
+export function arrangeTeams<T extends Player>(players: T[], order: string[]) {
+  const automatic = balanceTeams(players);
+  const chosen = order.flatMap((id) => players.find((p) => p.id === id) ?? []);
+  if (new Set(chosen).size !== 6) return { ...automatic, manual: false };
+  const teamA = chosen.slice(0, 3);
+  const shared = teamA.filter((p) => automatic.teamA.includes(p)).length;
+  // The same split with swapped sides is still the automatic one.
+  return { teamA, teamB: chosen.slice(3), manual: shared !== 0 && shared !== 3 };
+}
+
 /** Rates all six players from one state before the match. See docs/silnik-rankingowy.md. */
 export function rateMatch(teamA: Player[], teamB: Player[], winner: Side, rules: Rules) {
   assertPlayers(teamA, 3);

@@ -145,6 +145,8 @@ export const lobbySchema = new Schema(
     // Consent to play although one side is a clear favourite.
     accepted: { type: Boolean, default: false },
     selected: [Schema.Types.ObjectId],
+    // Sides set by the streamer, first team A. Empty means the automatic split.
+    order: [Schema.Types.ObjectId],
     signups: [Schema.Types.ObjectId],
     teamA: [Schema.Types.ObjectId],
     teamB: [Schema.Types.ObjectId],

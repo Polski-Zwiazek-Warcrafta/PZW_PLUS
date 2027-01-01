@@ -10,7 +10,7 @@ import {
 import { chat } from '../integrations/twitch.js';
 import { youtubeChat } from '../integrations/youtube.js';
 import { Account, Lobby, Reservation, Round, Signup } from '../league/models.js';
-import { balance, balanceTeams, seasonPoints, winChance } from '../ranking/engine.js';
+import { arrangeTeams, balance, seasonPoints, winChance } from '../ranking/engine.js';
 import { Enrollment, Player, Season } from '../seasons/router.js';
 import { rankOf } from '../seasons/standings.js';
 import { readSettings } from '../settings/router.js';
@@ -208,10 +208,11 @@ export async function readLobby(): Promise<AdminLobby> {
     // Before the sixth pick players only fill the seats in turn. The real split comes from the engine.
     const teams =
       selected.length === 6
-        ? balanceTeams(selected)
+        ? arrangeTeams(selected, lobby.order.map(String))
         : {
             teamA: selected.filter((_, i) => i % 2 === 0),
             teamB: selected.filter((_, i) => i % 2 === 1),
+            manual: false,
           };
     return {
       id: lobby.id,
@@ -226,6 +227,7 @@ export async function readLobby(): Promise<AdminLobby> {
       teamA: describePlayers(teams.teamA, settings.ranks),
       teamB: describePlayers(teams.teamB, settings.ranks),
       balance: selected.length === 6 ? balance(winChance(teams.teamA, teams.teamB)) : null,
+      manual: teams.manual,
     };
   }
 }

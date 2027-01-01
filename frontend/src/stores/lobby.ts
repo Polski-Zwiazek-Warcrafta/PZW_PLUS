@@ -117,6 +117,10 @@ export const useLobby = defineStore('lobby', () => {
     return selecting;
   }
 
+  function arrange(id: string, order: string[] | null) {
+    return change('/lobbies/' + id + '/order', 'PUT', { order });
+  }
+
   // Never keep ratings from the panel after the session ends.
   watch(
     () => auth.authenticated,
@@ -163,6 +167,7 @@ export const useLobby = defineStore('lobby', () => {
     wheel: () => auth.adminRequest('lobby/wheel', wheelMapSchema.array()),
     addLobby: () => change('/lobbies', 'POST'),
     select,
+    arrange,
     approve: (id: string, accept: boolean) =>
       change('/lobbies/' + id + '/approve', 'POST', { accept }),
     edit: (id: string) => change('/lobbies/' + id + '/edit', 'POST'),

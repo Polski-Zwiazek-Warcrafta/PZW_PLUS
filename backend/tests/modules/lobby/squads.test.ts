@@ -184,3 +184,62 @@ it('it should require a closed round and the league phase', async () => {
   clearMemory();
   expect((await admin('/lobby/lobbies', 'POST')).body.error).toBe('no_league_season');
 });
+
+function arrange(editor: SquadEditor, order: string[] | null) {
+  return admin('/lobby/lobbies/' + editor.id + '/order', 'PUT', { order });
+}
+
+it('it should rate the sides set by the streamer and save them', async () => {
+  // Automatically the two strong players meet on opposite sides.
+  for (const i of [0, 1]) {
+    await Player.updateOne({ _id: players[i]!._id }, { $set: { mmr: 2300 } });
+  }
+  const editor = await open();
+  for (let i = 0; i < 6; i++) await pick(editor, i);
+  const before = (await admin('/lobby')).body.editor as SquadEditor;
+  expect([before.balance?.level, before.manual]).toEqual(['even', false]);
+
+  const order = [0, 1, 2, 3, 4, 5].map((i) => players[i]!.id as string);
+  const changed = (await arrange(editor, order)).body.editor as SquadEditor;
+
+  expect([...changed.teamA, ...changed.teamB].map((p) => p.id)).toEqual(order);
+
+  expect(changed).toMatchObject({ manual: true, balance: { level: 'heavy', side: 'A' } });
+
+  const saved = await change('/lobbies/' + editor.id + '/approve', 'POST', { accept: true });
+
+  expect(saved.lobbies[0]!.teamA.map((p) => p.id)).toEqual(order.slice(0, 3));
+
+  expect(saved.lobbies[0]).toMatchObject({ paused: false, points: { A: 3, B: 4 } });
+  const again = (await change('/lobbies/' + editor.id + '/edit')).editor!;
+
+  expect(again.teamA.map((p) => p.id)).toEqual(order.slice(0, 3));
+
+  expect(again.manual).toBe(true);
+});
+
+it('it should return to the automatic split on demand and after another selection', async () => {
+  const editor = await open();
+  for (let i = 0; i < 6; i++) await pick(editor, i);
+  const order = [0, 3, 5, 1, 2, 4].map((i) => players[i]!.id as string);
+  const automatic = ((await admin('/lobby')).body.editor as SquadEditor).teamA;
+  expect((await arrange(editor, order)).body.editor.manual).toBe(true);
+  const restored = (await arrange(editor, null)).body.editor as SquadEditor;
+  expect([restored.manual, restored.teamA]).toEqual([false, automatic]);
+
+  await arrange(editor, order);
+  await pick(editor, 5, false);
+  const back = (await pick(editor, 5)).body.editor as SquadEditor;
+  expect([back.manual, back.teamA]).toEqual([false, automatic]);
+});
+
+it('it should refuse sides of an incomplete squad or of other players', async () => {
+  const editor = await open();
+  for (let i = 0; i < 5; i++) await pick(editor, i);
+  const ids = players.map((p) => p.id as string);
+  expect((await arrange(editor, ids.slice(0, 6))).body.error).toBe('incomplete');
+  await pick(editor, 5);
+  expect((await arrange(editor, ids.slice(1, 7))).body.error).toBe('stale_lobby');
+  expect((await arrange(editor, ids.slice(0, 5))).status).toBe(400);
+  expect((await admin('/lobby')).body.editor.manual).toBe(false);
+});

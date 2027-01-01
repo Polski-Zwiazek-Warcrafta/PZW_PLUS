@@ -68,6 +68,7 @@ export const editor: SquadEditor = {
   teamA: [],
   teamB: [],
   balance: null,
+  manual: false,
 };
 
 export const lobby: AdminLobby = {

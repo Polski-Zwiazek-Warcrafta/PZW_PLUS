@@ -384,3 +384,26 @@ it.each([
     page.unmount();
   },
 );
+
+it('it should send the swapped sides and the return to the automatic split', async () => {
+  const rated = [...'123456'].map((letter) => ({
+    id: letter.repeat(24),
+    nick: 'P' + letter,
+    race: 'Orki' as const,
+    mmr: 1000,
+    rank: 'A',
+  }));
+  const sides = { teamA: rated.slice(0, 3), teamB: rated.slice(3), manual: true };
+  const balance = { level: 'even' as const, side: null };
+  state = { ...sample, editor: { ...editor, ...sides, balance } };
+  const page = await render();
+  await page.findAll('.player')[0]!.trigger('click');
+  await page.findAll('.player')[5]!.trigger('click');
+  await flushPromises();
+  const order = [5, 1, 2, 3, 4, 0].map((i) => rated[i]!.id);
+  called('/lobbies/' + editor.id + '/order', 'PUT', { order });
+  await page.get('.automatic').trigger('click');
+  await flushPromises();
+  called('/lobbies/' + editor.id + '/order', 'PUT', { order: null });
+  page.unmount();
+});

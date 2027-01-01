@@ -94,6 +94,7 @@ it.each([
   'DELETE /lobby/wheel',
   'POST /lobby/lobbies',
   'POST /lobby/lobbies/ID/result',
+  'PUT /lobby/lobbies/ID/order',
   'GET /players',
   'POST /players',
   'PUT /players/ID',

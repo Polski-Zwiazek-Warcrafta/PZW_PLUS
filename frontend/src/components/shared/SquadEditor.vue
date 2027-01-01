@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { Candidate, SquadEditor } from '@pzw/shared';
 import { decimal, pad, platforms, plural } from '../../text';
 import BaseButton from '../base/BaseButton.vue';
@@ -7,6 +7,7 @@ import BaseButton from '../base/BaseButton.vue';
 const props = defineProps<{ editor: SquadEditor; busy?: boolean; error?: string }>();
 const emit = defineEmits<{
   select: [playerId: string, selected: boolean];
+  arrange: [order: string[] | null];
   create: [signupId: string];
   approve: [accept: boolean];
   cancel: [];
@@ -49,6 +50,27 @@ const teams = computed(
 
 function locked(row: Candidate) {
   return !row.selected && count.value >= 6;
+}
+
+// The first click picks a player, the second one on the other side swaps both.
+const picked = ref<string>();
+const complete = computed(() => count.value === 6);
+
+watch(
+  () => [...props.editor.teamA, ...props.editor.teamB].map((player) => player.id).join(),
+  () => (picked.value = undefined),
+);
+
+function swap(id: string) {
+  const order = [...props.editor.teamA, ...props.editor.teamB].map((player) => player.id);
+  const from = order.indexOf(picked.value ?? '');
+  const to = order.indexOf(id);
+  if (picked.value === id) picked.value = undefined;
+  else if (from < 0 || from < 3 === to < 3) picked.value = id;
+  else {
+    [order[from], order[to]] = [order[to]!, order[from]!];
+    emit('arrange', order);
+  }
 }
 
 function toggle(row: Candidate) {
@@ -172,22 +194,50 @@ function toggle(row: Candidate) {
           <h3>Drużyna {{ side }}</h3>
           <ul>
             <li v-for="n in 3" :key="n">
-              <template v-if="players[n - 1]">
-                <div>
+              <button
+                v-if="players[n - 1]"
+                type="button"
+                class="player"
+                :class="{ picked: picked === players[n - 1]!.id }"
+                :aria-pressed="picked === players[n - 1]!.id"
+                :aria-label="'Zamień miejsce: ' + players[n - 1]!.nick"
+                :title="complete ? 'Zamień z graczem drugiej drużyny' : undefined"
+                :disabled="!complete || busy"
+                @click="swap(players[n - 1]!.id)"
+              >
+                <span class="who">
                   <b>{{ players[n - 1]!.nick }}</b>
                   <span class="race-name" :data-race="players[n - 1]!.race">{{
                     players[n - 1]!.race
                   }}</span>
-                </div>
+                </span>
                 <b class="mmr">{{ decimal(players[n - 1]!.mmr) }} MMR</b>
-              </template>
+                <i v-if="complete" aria-hidden="true">⇄</i>
+              </button>
               <span v-else class="seat">Wolne miejsce</span>
             </li>
           </ul>
         </section>
       </div>
-      <p class="hint">Odznacz gracza, aby zwolnić miejsce. Potem zaznacz zastępcę.</p>
-      <p class="hint">Podział i ocena zmieniają się automatycznie.</p>
+      <p class="hint" :class="{ active: picked }" aria-live="polite">
+        {{
+          picked
+            ? 'Teraz kliknij gracza z drugiej drużyny.'
+            : 'Kliknij gracza z drużyny A i gracza z drużyny B, aby zamienić ich miejscami.'
+        }}
+      </p>
+      <p class="hint">
+        Odznacz gracza na liście, aby wybrać zastępcę. Podział ułoży się wtedy od nowa.
+      </p>
+      <button
+        v-if="editor.manual"
+        type="button"
+        class="automatic"
+        :disabled="busy"
+        @click="emit('arrange', null)"
+      >
+        Przywróć automatyczny podział
+      </button>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <footer>
         <BaseButton
@@ -420,17 +470,50 @@ tbody:first-of-type tr:not(.none, .selected, .locked):hover {
   height: min(86px, 9vh);
   min-height: 60px;
 }
-.teams li > div {
+.player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 20px);
+  height: calc(100% - 8px);
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+}
+.player:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.player:hover:enabled {
+  background: #ffffff12;
+}
+.player.picked {
+  background: #beaaff2e;
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.player i {
+  flex: none;
+  color: #a4acbf;
+  font-style: normal;
+}
+.player.picked i {
+  color: var(--color-accent);
+}
+.who {
+  flex: 1;
   min-width: 0;
 }
-.teams li div b {
+.who b {
   display: block;
   overflow: hidden;
   font-size: 19px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.teams li div span {
+.who span {
   font-size: 14px;
 }
 .mmr {
@@ -443,6 +526,23 @@ tbody:first-of-type tr:not(.none, .selected, .locked):hover {
 }
 .hint {
   font-size: 15px;
+}
+.hint.active {
+  color: var(--color-accent);
+}
+.automatic {
+  align-self: flex-start;
+  height: 36px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border-radius: 7px;
+  background: #262332;
+  color: var(--color-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.automatic:hover:enabled {
+  filter: brightness(1.25);
 }
 .error {
   margin-top: 12px;

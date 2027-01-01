@@ -1,9 +1,9 @@
 import { Types } from 'mongoose';
-import type { Selection } from '@pzw/shared';
+import type { Order, Selection } from '@pzw/shared';
 import { commit, drop, put, type Write } from '../../db/journal.js';
 import { Refusal } from '../../middleware/change.js';
 import { Lobby, Reservation, Signup } from '../league/models.js';
-import { balanceTeams } from '../ranking/engine.js';
+import { arrangeTeams } from '../ranking/engine.js';
 import { Player } from '../seasons/router.js';
 import { activeStates, currentRound } from './state.js';
 
@@ -58,6 +58,8 @@ export async function addLobby() {
 export async function selectPlayer(id: string, { playerId, selected }: Selection) {
   const lobby = await requireLobby(id, true);
   if (has(lobby.selected, playerId) === selected) return;
+  // Other people need a new split, so the sides set for the previous six no longer count.
+  lobby.order = [];
   const writes: Write[] = [];
 
   if (!selected) {
@@ -81,7 +83,20 @@ export async function selectPlayer(id: string, { playerId, selected }: Selection
   await commit(writes);
 }
 
-/** Saves the selection. The server alone decides about the sides, from the current ratings. */
+/** Saves the sides set by the streamer, or brings back the automatic split. */
+export async function orderSquad(id: string, { order }: Order) {
+  const lobby = await requireLobby(id, true);
+  if (order && lobby.selected.length !== 6) throw new Refusal(409, 'incomplete');
+  if (order?.some((playerId) => !has(lobby.selected, playerId))) {
+    throw new Refusal(409, 'stale_lobby');
+  }
+
+  lobby.order = (order ?? []).map((playerId) => new Types.ObjectId(playerId));
+
+  await commit([await put(lobby)]);
+}
+
+/** Saves the selection with the sides set by the streamer, or else with the most even ones. */
 export async function approveSquad(id: string, accept: boolean) {
   const lobby = await requireLobby(id, true);
   if (lobby.selected.length !== 6) throw new Refusal(409, 'incomplete');
@@ -93,7 +108,7 @@ export async function approveSquad(id: string, accept: boolean) {
   ]);
   if (players.length !== 6 || reservations !== 6) throw new Refusal(409, 'taken');
 
-  const { teamA, teamB } = balanceTeams(players);
+  const { teamA, teamB } = arrangeTeams(players, lobby.order.map(String));
 
   lobby.set({
     state: 'playing',
@@ -110,7 +125,7 @@ export async function approveSquad(id: string, accept: boolean) {
 export async function editSquad(id: string) {
   const lobby = await requireLobby(id, false);
   await refuseWhileEditing();
-  lobby.set({ editing: true, selected: approved(lobby) });
+  lobby.set({ editing: true, selected: approved(lobby), order: approved(lobby) });
   await commit([await put(lobby)]);
 }
 
@@ -122,7 +137,7 @@ export async function cancelEditing(id: string) {
     return;
   }
   const squad = approved(lobby);
-  lobby.set({ editing: false, selected: squad });
+  lobby.set({ editing: false, selected: squad, order: [] });
   await commit([await put(lobby), ...(await release(lobby, squad))]);
 }
 

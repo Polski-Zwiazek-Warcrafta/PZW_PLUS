@@ -16,6 +16,7 @@ import {
   publicLobbySchema,
   publicMatchListSchema,
   publicRankingSchema,
+  orderSchema,
   selectionSchema,
   winnerSchema,
   publicTiersSchema,
@@ -322,3 +323,17 @@ it.each(['', '@ab', 'two words', 'https://www.twitch.tv/krolu', '@' + 'a'.repeat
     expect(youtubeInputSchema.safeParse({ channel }).success).toBe(false);
   },
 );
+
+it('it should accept sides only for six different players or none', () => {
+  const ids = [...'abcdef'].map((letter) => letter.repeat(24));
+  expect(orderSchema.safeParse({ order: ids }).success).toBe(true);
+  expect(orderSchema.safeParse({ order: null }).success).toBe(true);
+  for (const order of [
+    ids.slice(1),
+    [...ids.slice(1), ids[1]],
+    [...ids.slice(1), 'x'],
+    undefined,
+  ]) {
+    expect(orderSchema.safeParse({ order }).success).toBe(false);
+  }
+});

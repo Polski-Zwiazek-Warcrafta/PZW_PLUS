@@ -100,3 +100,45 @@ it('it should show errors, an empty list and a busy state', () => {
   expect(page.get('.none').text()).toContain('Brak wolnych graczy');
   expect(page.findAll('button:not([disabled])')).toHaveLength(0);
 });
+
+function rated(team: Editor['teamA'], start: number) {
+  return [0, 1, 2].map((i) => ({
+    ...team[0]!,
+    id: id(String(start + i)),
+    nick: 'P' + (start + i),
+  }));
+}
+
+const six: Editor = { ...full, teamA: rated(card.teamA, 1), teamB: rated(card.teamA, 4) };
+
+it('it should swap two players from opposite teams', async () => {
+  const page = mount(SquadEditor, { props: { editor: six } });
+  const seats = page.findAll('.player');
+  await seats[0]!.trigger('click');
+  expect(seats[0]!.attributes('aria-pressed')).toBe('true');
+  expect(page.get('.hint').text()).toBe('Teraz kliknij gracza z drugiej drużyny.');
+  // Another player of the same team only changes the choice.
+  await seats[2]!.trigger('click');
+  expect(page.emitted('arrange')).toBeUndefined();
+  await seats[3]!.trigger('click');
+  expect(page.emitted('arrange')).toEqual([[['1', '2', '4', '3', '5', '6'].map(id)]]);
+  await page.setProps({ editor: { ...six, teamA: six.teamB, teamB: six.teamA, manual: true } });
+  expect(page.find('.picked').exists()).toBe(false);
+});
+
+it('it should cancel the choice with a second click and restore the automatic split', async () => {
+  const page = mount(SquadEditor, { props: { editor: six } });
+  expect(page.find('.automatic').exists()).toBe(false);
+  await page.get('.player').trigger('click');
+  await page.get('.player').trigger('click');
+  expect(page.find('.picked').exists()).toBe(false);
+  await page.setProps({ editor: { ...six, manual: true } });
+  await page.get('.automatic').trigger('click');
+  expect(page.emitted('arrange')).toEqual([[null]]);
+});
+
+it('it should not swap players of an incomplete squad', () => {
+  const page = mount(SquadEditor, { props: { editor: { ...six, teamB: [], balance: null } } });
+
+  expect(page.findAll('.player').every((seat) => 'disabled' in seat.attributes())).toBe(true);
+});

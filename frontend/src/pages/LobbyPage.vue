@@ -170,6 +170,7 @@ function save(player: PlayerInput) {
     :busy="lobby.pending"
     :error="mode ? '' : lobby.error || (lobby.failed ? 'Brak połączenia z serwerem.' : '')"
     @select="(playerId, selected) => lobby.select(editor!.id, playerId, selected)"
+    @arrange="lobby.arrange(editor!.id, $event)"
     @create="create"
     @approve="lobby.approve(editor!.id, $event)"
     @cancel="lobby.cancelEdit(editor!.id)"

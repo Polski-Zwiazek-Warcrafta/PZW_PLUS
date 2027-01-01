@@ -1,15 +1,23 @@
 import { beforeEach, expect, it } from 'vitest';
 import { commit } from '../../../src/db/journal.js';
-import { Account, Change } from '../../../src/modules/league/models.js';
+import {
+  Account,
+  Change,
+  Lobby,
+  Reservation,
+  Round,
+  Signup,
+} from '../../../src/modules/league/models.js';
 import {
   editPlayer,
   logChange,
   nextOrder,
   readChanges,
   readPlayers,
+  unlinkAccount,
 } from '../../../src/modules/players/state.js';
 import { Player } from '../../../src/modules/seasons/router.js';
-import { createPlayers } from '../../support/api.js';
+import { createPlayers, createSeason } from '../../support/api.js';
 import { clearMemory, useMemory } from '../../support/memory.js';
 
 useMemory();
@@ -34,7 +42,7 @@ it('it should list players alphabetically with their linked accounts', async () 
 
   expect(rows.map((p) => p.nick)).toEqual(['Łukasz', 'Żubr']);
 
-  expect(rows[1]?.accounts).toEqual([account]);
+  expect(rows[1]?.accounts).toEqual([{ ...account, id: expect.any(String) }]);
   expect(JSON.stringify(rows)).not.toContain('externalId');
 });
 
@@ -69,4 +77,67 @@ it('it should show only manual changes in the history', async () => {
   await commit([await logChange({ ...entry, kind: 'result' })]);
   await commit([await logChange({ ...entry, kind: 'manual' })]);
   expect(await readChanges(player!.id)).toHaveLength(1);
+});
+
+async function linked(externalId = '7') {
+  const [player] = await createPlayers(1);
+  const identity = { platform: 'twitch', externalId, handle: 'wrong' } as const;
+  const account = await Account.create({ ...identity, playerId: player!._id, url: 'https://x.y' });
+  return { player: player!, account, identity };
+}
+
+it('it should detach only the chosen one of several accounts on the same platform', async () => {
+  const { player, account } = await linked();
+  const own = { playerId: player._id, url: 'https://x.y' };
+  await Account.create({ ...own, platform: 'twitch', externalId: '8', handle: 'second' });
+  await Account.create({ ...own, platform: 'youtube', externalId: '7', handle: 'tube' });
+  await unlinkAccount(player.id, account.id);
+
+  expect((await readPlayers())[0]!.accounts.map((row) => row.handle)).toEqual(['second', 'tube']);
+
+  expect(await Player.findById(player._id)).toMatchObject({ mmr: 1500, deviation: 100 });
+});
+
+it('it should return a waiting signup of the account to the new ones', async () => {
+  const { player, account, identity } = await linked();
+  const season = await createSeason();
+  const [old, current] = await Promise.all(
+    [1, 2].map((sequence) =>
+      Round.create({ seasonId: season._id, sequence, closedAt: new Date() }),
+    ),
+  );
+  const own = { ...identity, nick: 'Wrong', playerId: player._id };
+  await Signup.create({ ...own, roundId: old!._id, consumedAt: new Date() });
+  await Signup.create({ ...own, roundId: current!._id });
+  await unlinkAccount(player.id, account.id);
+  expect((await Signup.findOne({ roundId: current!._id }))?.playerId).toBeUndefined();
+  expect(String((await Signup.findOne({ roundId: old!._id }))?.playerId)).toBe(player.id);
+});
+
+it('it should keep an account whose signup already plays in a lobby', async () => {
+  const { player, account, identity } = await linked();
+  const season = await createSeason();
+  const round = await Round.create({ seasonId: season._id, sequence: 1, closedAt: new Date() });
+  const lobby = await Lobby.create({ roundId: round._id, number: 1, state: 'playing' });
+  await Reservation.create({ playerId: player._id, lobbyId: lobby._id });
+  const signup = { roundId: round._id, playerId: player._id, nick: 'Wrong' };
+  await Signup.create({ ...signup, ...identity });
+  await expect(unlinkAccount(player.id, account.id)).rejects.toThrow('taken');
+  expect(await Account.countDocuments({})).toBe(1);
+
+  // Another account of the same player did not bring them to this lobby, so it can go.
+  const url = 'https://x.y';
+  const other = { playerId: player._id, platform: 'twitch', externalId: '8', handle: 'b', url };
+  const second = await Account.create(other as typeof other & { platform: 'twitch' });
+  await unlinkAccount(player.id, second.id);
+  expect(await Account.countDocuments({})).toBe(1);
+  expect(String((await Signup.findOne({}))?.playerId)).toBe(player.id);
+});
+
+it('it should refuse an account of another player or an already detached one', async () => {
+  const { player, account } = await linked();
+  const [other] = await createPlayers(1);
+  await expect(unlinkAccount(other!.id, account.id)).rejects.toThrow('missing_account');
+  await unlinkAccount(player.id, account.id);
+  await expect(unlinkAccount(player.id, account.id)).rejects.toThrow('missing_account');
 });

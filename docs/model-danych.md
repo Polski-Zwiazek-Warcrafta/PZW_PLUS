@@ -4,7 +4,7 @@
 
 ## Tożsamość i sezon
 
-- Gracz ma stały identyfikator, nick PZW, rasę i jeden globalny zestaw MMR oraz dewiacji. Konto zewnętrzne wskazuje gracza. Para platforma i identyfikator jest unikalna. Nick służy wyłącznie do wyświetlania.
+- Gracz ma stały identyfikator, nick PZW, rasę i jeden globalny zestaw MMR oraz dewiacji. Konto zewnętrzne wskazuje gracza. Para platforma i identyfikator jest unikalna. Gracz może mieć wiele kont, także kilka na jednej platformie. Odpięcie usuwa tylko powiązanie, a czekające zgłoszenie z tego konta w bieżącej turze wraca do nowych. Konta, którego zgłoszenie gra w aktywnym lobby, nie można odpiąć. Nick służy wyłącznie do wyświetlania.
 - Sezon przechodzi od szkicu przez ligę i finały do zamknięcia. Stała wartość activeSlot objęta częściowym indeksem unikalnym pozwala na jeden sezon w fazie ligi lub finałów. Przy starcie blokujemy próg gier i liczbę finalistów.
 - Udział gracza w sezonie przechowuje liczniki i punkty. Przejście do finałów wymaga co najmniej tylu różnych graczy, ilu przewidziano finalistów. W tej samej operacji sezon zapisuje klasyfikację z nazwami rang i wersją reguł. Wynik BO5 i mistrzów zapisujemy przy zamknięciu. Nowy sezon dostaje osobne rekordy. Usunięcie po potwierdzeniu dokładnej nazwy zmienia fazę na deleted. Do historii trafiają wyłącznie sezony zamknięte. Statystyki zbiorcze muszą pomijać usunięte sezony. Zachowujemy globalne profile i dziennik zmian potrzebny do przeliczeń.
 

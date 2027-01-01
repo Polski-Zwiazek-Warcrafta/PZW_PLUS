@@ -6,7 +6,8 @@ import { player, useDialogs } from '../../support/data';
 const auth = vi.hoisted(() => ({
   savePlayer: vi.fn(),
   playerChanges: vi.fn(async () => []),
-  players: vi.fn(async () => []),
+  players: vi.fn(async () => [player]),
+  unlinkAccount: vi.fn(async () => [{ ...player, accounts: [] }]),
 }));
 
 vi.mock('../../../src/stores/auth', () => ({ useAuth: () => auth }));
@@ -59,4 +60,16 @@ it('it should open the history and accounts above the form', async () => {
   await flushPromises();
   expect(page.findAll('dialog')[1]!.get('h2').text()).toBe('Powiązane konta');
   expect(page.emitted('close')).toBeUndefined();
+});
+
+it('it should pass on the list after detaching an account and stay open', async () => {
+  const page = mount(PlayerEditor, { props: { profile: player } });
+  await page.findAll('.links button')[1]!.trigger('click');
+  await flushPromises();
+  await page.get('li button').trigger('click');
+  await page.findAll('dialog')[2]!.findAll('.actions button')[1]!.trigger('click');
+  await flushPromises();
+  expect(page.emitted('changed')).toEqual([[[{ ...player, accounts: [] }]]]);
+  expect(page.emitted('close')).toBeUndefined();
+  expect(page.text()).toContain('Brak kont.');
 });

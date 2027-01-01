@@ -256,6 +256,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 - [ ] Rozpoznawać konta po platformie i identyfikatorze. Umożliwić powiązanie kont Twitch i YouTube z jednym graczem bez automatycznego łączenia po nicku.
 - [ ] Po pierwszym !join z Twitcha lub YouTube pokazać zgłoszenie na liście. Po zamknięciu zapisów streamer łączy istniejący profil albo tworzy nowy profil, wybiera rasę i ustawia MMR oraz dewiację przed doborem drużyn. Przy kolejnych zgłoszeniach używać istniejącego profilu.
 - [ ] Dialog „Dodaj” pokazuje platformę, nick i odnośnik do konta zgłaszającego. Domyślnie uzupełnić nick PZW nazwą z czatu, pozwolić wpisać osobną nazwę wyświetlaną w lidze. Zachować link oraz stały identyfikator platformy.
+- [x] Odpinanie pojedynczego konta Twitch lub YouTube w Gracze → Edytuj → Powiązane konta, po potwierdzeniu. Gracz może mieć wiele kont, także kilka na jednej platformie. Mecze, punkty i MMR zostają przy graczu.
 - [ ] Alternatywa „Połącz z graczem” bez opuszczania Lobby — wyszukać istniejący profil po nicku PZW lub linku do powiązanego konta, pokazać dopasowanie i potwierdzić. Obie platformy wskazują ten sam profil, jeden wpis w kolejce, wspólne MMR i historię. Zablokować przypisanie konta do dwóch profili.
 
 ### Testy integracji

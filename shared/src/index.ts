@@ -342,7 +342,12 @@ export type ChannelInput = z.infer<typeof channelInputSchema>;
 export const adminPlayerSchema = playerInputSchema.extend({
   id: objectId,
   accounts: z.array(
-    z.object({ platform: accountPlatformSchema, handle: z.string(), url: z.string() }),
+    z.object({
+      id: objectId,
+      platform: accountPlatformSchema,
+      handle: z.string(),
+      url: z.string(),
+    }),
   ),
 });
 export type AdminPlayer = z.infer<typeof adminPlayerSchema>;

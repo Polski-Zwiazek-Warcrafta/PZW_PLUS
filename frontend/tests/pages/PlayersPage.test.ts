@@ -3,7 +3,11 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import PlayersPage from '../../src/pages/PlayersPage.vue';
 import { id, player, useDialogs } from '../support/data';
 
-const auth = vi.hoisted(() => ({ players: vi.fn(), savePlayer: vi.fn() }));
+const auth = vi.hoisted(() => ({
+  players: vi.fn(),
+  savePlayer: vi.fn(),
+  unlinkAccount: vi.fn(),
+}));
 
 vi.mock('../../src/stores/auth', () => ({ useAuth: () => auth }));
 
@@ -71,4 +75,22 @@ it('it should retry a failed request and describe an empty list', async () => {
   await page.get('section button').trigger('click');
   await flushPromises();
   expect(page.text()).toContain('Lista jest pusta');
+});
+
+it('it should count accounts on one platform and refresh them after detaching', async () => {
+  const [account] = player.accounts;
+  const second = { ...account!, id: id('8'), handle: 'wiking2' };
+  const tube = { ...account!, id: id('7'), platform: 'youtube' as const, handle: 'tube' };
+  auth.players.mockResolvedValue([{ ...player, accounts: [account, second, tube] }]);
+  auth.unlinkAccount.mockResolvedValue([{ ...player, accounts: [account, tube] }]);
+  const page = await render();
+  expect(page.get('td.account').text()).toBe('Twitch ×2, YouTube');
+  await page.get('.edit').trigger('click');
+  await page.findAll('.links button')[1]!.trigger('click');
+  await flushPromises();
+  await page.findAll('li button')[1]!.trigger('click');
+  await page.findAll('dialog')[2]!.findAll('.actions button')[1]!.trigger('click');
+  await flushPromises();
+  expect(page.get('td.account').text()).toBe('Twitch, YouTube');
+  page.unmount();
 });

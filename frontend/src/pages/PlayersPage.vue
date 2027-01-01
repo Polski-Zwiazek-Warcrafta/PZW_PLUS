@@ -27,6 +27,19 @@ const rows = computed(() => {
   );
 });
 
+// Two accounts on one platform are shown as "Twitch ×2".
+function describe(accounts: AdminPlayer['accounts']) {
+  const names = accounts.map((row) => platforms[row.platform]);
+  return (
+    [...new Set(names)]
+      .map((name) => {
+        const count = names.filter((other) => other === name).length;
+        return count > 1 ? name + ' ×' + count : name;
+      })
+      .join(', ') || '—'
+  );
+}
+
 async function load() {
   failed.value = false;
   try {
@@ -90,7 +103,7 @@ function saved(list: AdminPlayer[]) {
         <td>{{ decimal(player.mmr) }}</td>
         <td>{{ decimal(player.deviation) }}</td>
         <td class="account">
-          {{ player.accounts.map((row) => platforms[row.platform]).join(', ') || '—' }}
+          {{ describe(player.accounts) }}
         </td>
         <td>
           <button
@@ -112,6 +125,7 @@ function saved(list: AdminPlayer[]) {
     :profile="edited.profile"
     @close="edited = undefined"
     @saved="saved"
+    @changed="(list) => (players = list)"
   />
   <Toast v-if="notice && !edited" @close="notice = ''">{{ notice }}</Toast>
 </template>

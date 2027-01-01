@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
+import { handleCommand } from '../../../src/modules/lobby/chat.js';
 import { Player } from '../../../src/modules/seasons/router.js';
-import { Round } from '../../../src/modules/league/models.js';
+import { Account, Round, Signup } from '../../../src/modules/league/models.js';
 import { createSeason, useApi } from '../../support/api.js';
 import { clearMemory } from '../../support/memory.js';
 
@@ -40,4 +41,35 @@ it('it should hide players from guests and report an unavailable database', asyn
   expect((await visit('/players')).status).toBe(404);
   connection.ready = false;
   expect((await admin('/players')).status).toBe(503);
+});
+
+it('it should detach a wrongly linked account and treat its next join as new', async () => {
+  const [player] = (await admin('/players', 'POST', input)).body;
+  const account = await Account.create({
+    playerId: player.id,
+    platform: 'twitch',
+    externalId: '7',
+    handle: 'wrong',
+    url: 'https://www.twitch.tv/wrong',
+  });
+  const path = '/players/' + player.id + '/accounts/';
+  expect((await visit('/admin' + path + account.id, 'DELETE')).status).toBe(401);
+  expect((await admin(path + 'x', 'DELETE')).status).toBe(400);
+  expect((await admin(path + 'a'.repeat(24), 'DELETE')).body.error).toBe('missing_account');
+  const { status, body } = await admin(path + account.id, 'DELETE');
+  expect(status).toBe(200);
+  expect(body[0]).toMatchObject({ nick: 'Kobold', accounts: [] });
+
+  const season = await createSeason();
+  await Round.create({ seasonId: season._id, sequence: 1 });
+  await handleCommand({ command: 'join', userId: '7', login: 'wrong', name: 'Wrong' });
+  expect(await Signup.findOne({ externalId: '7' })).toMatchObject({ nick: 'Wrong' });
+  expect((await Signup.findOne({ externalId: '7' }))?.playerId).toBeUndefined();
+});
+
+it('it should not detach accounts while signups are open', async () => {
+  const season = await createSeason();
+  await Round.create({ seasonId: season._id, sequence: 1 });
+  const path = '/players/' + 'a'.repeat(24) + '/accounts/' + 'b'.repeat(24);
+  expect((await admin(path, 'DELETE')).body.error).toBe('listening');
 });

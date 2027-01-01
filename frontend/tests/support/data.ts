@@ -84,7 +84,9 @@ export const player: AdminPlayer = {
   race: 'Orki',
   mmr: 1500.4,
   deviation: 100,
-  accounts: [{ platform: 'twitch', handle: 'wiking', url: 'https://www.twitch.tv/wiking' }],
+  accounts: [
+    { id: id('9'), platform: 'twitch', handle: 'wiking', url: 'https://www.twitch.tv/wiking' },
+  ],
 };
 
 export const standing: AdminStanding = {

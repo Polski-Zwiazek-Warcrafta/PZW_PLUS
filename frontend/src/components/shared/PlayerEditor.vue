@@ -7,7 +7,11 @@ import PlayerDialog from './PlayerDialog.vue';
 
 // Adds or edits a profile outside of the lobby, with its history and chat accounts.
 const props = defineProps<{ profile?: Omit<AdminPlayer, 'accounts'> | null }>();
-const emit = defineEmits<{ close: []; saved: [players: AdminPlayer[]] }>();
+const emit = defineEmits<{
+  close: [];
+  saved: [players: AdminPlayer[]];
+  changed: [players: AdminPlayer[]];
+}>();
 const auth = useAuth();
 const busy = ref(false);
 const error = ref('');
@@ -46,5 +50,6 @@ async function save(input: PlayerInput) {
     :view="view"
     :nick="profile.nick"
     @close="view = undefined"
+    @changed="(players) => emit('changed', players)"
   />
 </template>

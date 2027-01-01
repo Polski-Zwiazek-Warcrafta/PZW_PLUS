@@ -30,6 +30,7 @@ const reasons = new Set([
   'full',
   'incomplete',
   'listening',
+  'missing_account',
   'missing_lobby',
   'missing_map',
   'missing_match',
@@ -211,6 +212,13 @@ export const useAuth = defineStore('auth', () => {
         adminPlayerSchema.array(),
         data,
         id ? 'PUT' : 'POST',
+      ),
+    unlinkAccount: (id: string, account: string) =>
+      adminRequest(
+        'players/' + id + '/accounts/' + account,
+        adminPlayerSchema.array(),
+        undefined,
+        'DELETE',
       ),
     playerChanges: (id: string) =>
       adminRequest('players/' + id + '/changes', playerChangeSchema.array()),

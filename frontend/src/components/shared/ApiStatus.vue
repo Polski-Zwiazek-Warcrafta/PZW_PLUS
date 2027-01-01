@@ -1,30 +1,24 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { health } from '../../api/client';
-const state = ref<'ready' | 'loading' | 'offline'>('loading');
+
+// Only a problem is worth showing, a working connection stays silent.
+const offline = ref(false);
 
 async function checkApi() {
-  state.value = 'loading';
+  offline.value = false;
   try {
-    state.value = (await health()).ready ? 'ready' : 'offline';
+    offline.value = !(await health()).ready;
   } catch {
-    state.value = 'offline';
+    offline.value = true;
   }
 }
 
 onMounted(checkApi);
 </script>
 <template>
-  <div role="status" class="text-xs mb-3" :class="state">
-    {{
-      state === 'ready'
-        ? 'Połączono z serwerem ligi'
-        : state === 'loading'
-          ? 'Łączenie…'
-          : 'Serwer niedostępny'
-    }}
-    <button v-if="state === 'offline'" class="block underline" @click="checkApi">
-      Spróbuj ponownie
-    </button>
+  <div v-if="offline" role="status" class="offline text-xs mb-3">
+    Serwer niedostępny
+    <button class="block underline" @click="checkApi">Spróbuj ponownie</button>
   </div>
 </template>

@@ -14,7 +14,7 @@ W katalogu głównym wybierz Node przez `nvm use 24.22.3`. Przy pierwszej instal
 
 `npm run dev` uruchamia obie aplikacje. Otwórz [lokalny frontend](http://127.0.0.1:5173). Vite przekazuje żądania `/api` do backendu. Zatrzymaj serwery przez Ctrl+C. Po zmianie pliku `.env` uruchom je ponownie.
 
-`GET /api/health` zwraca HTTP 200 po połączeniu z bazą lub 503, kiedy baza nie jest gotowa. Stan połączenia widać w lewym menu. Strona główna i zakładki pokazują przykładowe dane. Przełącznik w `/ui` zmienia tylko podgląd komponentów. [Katalog komponentów](http://127.0.0.1:5173/ui) oraz [model danych](docs/model-danych.md) opisują fundament aplikacji. Zakres dalszych prac opisuje [todo.md](todo.md).
+`GET /api/health` zwraca HTTP 200 po połączeniu z bazą lub 503, kiedy baza nie jest gotowa. Lewe menu pokazuje komunikat tylko wtedy, gdy serwer jest niedostępny. Strona główna i zakładki pokazują przykładowe dane. Przełącznik w `/ui` zmienia tylko podgląd komponentów. [Katalog komponentów](http://127.0.0.1:5173/ui) oraz [model danych](docs/model-danych.md) opisują fundament aplikacji. Zakres dalszych prac opisuje [todo.md](todo.md).
 
 ## Dostęp do panelu
 

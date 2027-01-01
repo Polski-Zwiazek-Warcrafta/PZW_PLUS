@@ -45,14 +45,19 @@ function smallerCover() {
     </div>
     <div class="about">
       <small>YouTube　/　KroLu</small>
-      <h2>Najnowszy film</h2>
-      <a
-        :href="'https://www.youtube.com/watch?v=' + video.id"
-        target="_blank"
-        rel="noopener noreferrer"
-        >{{ video.title }}</a
-      >
-      <p>{{ new Date(video.date).toLocaleDateString('pl-PL', { dateStyle: 'long' }) }}</p>
+      <p class="label">Najnowszy film</p>
+      <h2>
+        <a
+          :href="'https://www.youtube.com/watch?v=' + video.id"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ video.title }}</a
+        >
+      </h2>
+      <p class="date">
+        {{ new Date(video.date).toLocaleDateString('pl-PL', { dateStyle: 'long' }) }}
+      </p>
+      <slot />
     </div>
   </section>
 </template>
@@ -98,21 +103,22 @@ small {
   font-size: 16px;
 }
 h2 {
-  margin: 14px 0 12px;
+  margin: 8px 0 12px;
   font-size: clamp(26px, 2.4vw, 44px);
   line-height: 1.2;
-}
-a {
-  font-size: clamp(17px, 1.3vw, 24px);
-  font-weight: 700;
   overflow-wrap: anywhere;
 }
-a:hover {
+h2 a:hover {
   color: var(--color-accent);
   text-decoration: underline;
 }
-p {
-  margin-top: 12px;
+.label {
+  margin-top: 14px;
+  font-size: clamp(16px, 1.1vw, 20px);
+  font-weight: 700;
+}
+.about :slotted(.social) {
+  margin-top: 28px;
 }
 @media (max-width: 800px) {
   .video {

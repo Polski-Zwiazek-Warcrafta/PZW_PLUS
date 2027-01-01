@@ -51,7 +51,7 @@ it('it should show the newest video and only the filled community links', async 
   const page = await render();
   expect(page.get('.video').text()).toContain('Bedzie nerf w 2027?');
 
-  expect(page.findAll('a.btn[target="_blank"]').map((a) => a.attributes('href'))).toEqual([
+  expect(page.findAll('.video .social a').map((a) => a.attributes('href'))).toEqual([
     'https://twitch.tv/test',
   ]);
 
@@ -87,5 +87,17 @@ it('it should hide the video block when the channel has no video', async () => {
 
   expect(page.findAll('.tile b').map((b) => b.text())).toEqual(['3', '4']);
 
+  // The links do not disappear together with the video.
+  expect(page.text()).toContain('Linki społeczności');
+  expect(page.findAll('.social a')).toHaveLength(1);
+  page.unmount();
+});
+
+it('it should show no links section when nothing is filled in', async () => {
+  answers['/api/video'] = null;
+  answers['/api/community'] = { ...links, Twitch: '' };
+  const page = await render();
+  expect(page.text()).not.toContain('Linki społeczności');
+  expect(page.find('.social').exists()).toBe(false);
   page.unmount();
 });

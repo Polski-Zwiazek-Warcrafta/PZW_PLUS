@@ -17,15 +17,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('it should show a connected state when the API is ready', async () => {
+it('it should stay silent when the API is ready', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ ready: true }));
   vi.stubGlobal('fetch', fetchApi);
   const root = renderApp();
   expect(fetchApi).toHaveBeenCalledWith('/api/health', expect.anything());
 
-  await vi.waitFor(() =>
-    expect(root.querySelector('[role="status"]')?.textContent).toContain('Połączono'),
-  );
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(root.textContent).toBe('');
 });
 
 it('it should let the user retry after a network error', async () => {
@@ -42,9 +41,8 @@ it('it should let the user retry after a network error', async () => {
 
   root.querySelector('button')?.click();
 
-  await vi.waitFor(() => expect(root.textContent).toContain('Połączono'));
-
-  expect(root.querySelector('button')).toBeNull();
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(root.textContent).toBe('');
 });
 
 it('it should offer a retry when the API responds with HTTP 503', async () => {
@@ -57,4 +55,6 @@ it('it should offer a retry when the API responds with HTTP 503', async () => {
   await vi.waitFor(() =>
     expect(root.querySelector('button')?.textContent?.trim()).toBe('Spróbuj ponownie'),
   );
+
+  expect(root.querySelector('[role="status"]')?.textContent).toContain('Serwer niedostępny');
 });

@@ -1,13 +1,22 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { settingsSchema, statsSchema, videoSchema, type Stats, type Video } from '@pzw/shared';
+import { computed, onMounted, ref } from 'vue';
+import {
+  settingsSchema,
+  statsSchema,
+  videoSchema,
+  type Settings,
+  type Stats,
+  type Video,
+} from '@pzw/shared';
 import { get } from '../api/client';
 import HeroArt from '../components/shared/HeroArt.vue';
+import SocialLinks from '../components/shared/SocialLinks.vue';
 import VideoCard from '../components/shared/VideoCard.vue';
 
 const stats = ref<Stats>();
 const video = ref<Video | null>(null);
-const links = ref<[string, string][]>([]);
+const links = ref<Settings['links']>();
+const linked = computed(() => Object.values(links.value ?? {}).some(Boolean));
 
 // Every block loads on its own, so one missing source never empties the whole page.
 async function loadStats() {
@@ -30,11 +39,9 @@ async function loadVideo() {
 
 async function loadLinks() {
   try {
-    const all = await get('community', settingsSchema.shape.links);
-
-    links.value = Object.entries(all).filter(([, url]) => url.length > 0);
+    links.value = await get('community', settingsSchema.shape.links);
   } catch {
-    links.value = [];
+    links.value = undefined;
   }
 }
 
@@ -72,20 +79,12 @@ onMounted(() => {
       <RouterLink to="/statystyki" class="btn">Statystyki</RouterLink>
     </section>
   </div>
-  <VideoCard v-if="video" :video="video" />
-  <section v-if="links.length">
+  <VideoCard v-if="video" :video="video">
+    <SocialLinks v-if="links" :links="links" />
+  </VideoCard>
+  <section v-else-if="links && linked">
     <h2>Linki społeczności</h2>
-    <div class="flex flex-wrap gap-3">
-      <a
-        v-for="[name, url] in links"
-        :key="name"
-        :href="url"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn"
-        >{{ name }}</a
-      >
-    </div>
+    <SocialLinks :links="links" />
   </section>
 </template>
 <style scoped>

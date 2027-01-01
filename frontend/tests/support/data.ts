@@ -141,6 +141,12 @@ export const stats: Stats = {
   ],
 };
 
+export const video = {
+  id: 't-RDXl4Yxvg',
+  title: 'Bedzie nerf w 2027?',
+  date: '2026-12-31T13:20:48+00:00',
+};
+
 /** jsdom has no modal dialogs. */
 export function useDialogs() {
   beforeEach(() => {

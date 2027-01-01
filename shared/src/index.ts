@@ -449,3 +449,10 @@ export const statsSchema = z.object({
   ),
 });
 export type Stats = z.infer<typeof statsSchema>;
+
+export const videoSchema = z.object({
+  id: z.string().regex(/^[\w-]{11}$/),
+  title: z.string(),
+  date: z.string(),
+});
+export type Video = z.infer<typeof videoSchema>;

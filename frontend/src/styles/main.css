@@ -365,9 +365,6 @@ section strong {
   font-style: italic;
   margin: 8px 0;
 }
-.cards a:hover section {
-  background: #201a32;
-}
 .line {
   display: flex;
   align-items: center;

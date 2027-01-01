@@ -1,11 +1,34 @@
 <script setup lang="ts">
-import HeroArt from '../components/shared/HeroArt.vue';
 import { onMounted, ref } from 'vue';
+import { settingsSchema, statsSchema, videoSchema, type Stats, type Video } from '@pzw/shared';
 import { get } from '../api/client';
-import { publicSeasonSchema, settingsSchema } from '@pzw/shared';
+import HeroArt from '../components/shared/HeroArt.vue';
+import VideoCard from '../components/shared/VideoCard.vue';
+
+const stats = ref<Stats>();
+const video = ref<Video | null>(null);
 const links = ref<[string, string][]>([]);
 
-onMounted(async () => {
+// Every block loads on its own, so one missing source never empties the whole page.
+async function loadStats() {
+  try {
+    const current = await get('stats', statsSchema);
+    // Between seasons the page shows the totals of all seasons.
+    stats.value = current.season ? current : await get('stats?scope=all', statsSchema);
+  } catch {
+    stats.value = undefined;
+  }
+}
+
+async function loadVideo() {
+  try {
+    video.value = await get('video', videoSchema.nullable());
+  } catch {
+    video.value = null;
+  }
+}
+
+async function loadLinks() {
   try {
     const all = await get('community', settingsSchema.shape.links);
 
@@ -13,40 +36,43 @@ onMounted(async () => {
   } catch {
     links.value = [];
   }
-});
+}
 
-const season = ref('');
-
-onMounted(async () => {
-  try {
-    season.value = (await get('seasons/active', publicSeasonSchema))?.name ?? '';
-  } catch {
-    season.value = '';
-  }
+onMounted(() => {
+  void loadStats();
+  void loadVideo();
+  void loadLinks();
 });
 </script>
 <template>
   <header class="hero">
     <div>
-      <small>Warcraft III / 3v3 · Podgląd</small>
-      <h1 v-if="season" class="break-words">{{ season }}</h1>
-      <p>Polski Związek Warcrafta</p>
+      <small>Polski Związek Warcrafta　/　3v3</small>
+      <h1>{{ stats?.season ?? 'PZW+' }}</h1>
+      <div class="flex flex-wrap gap-3 mt-7">
+        <RouterLink to="/ranking" class="btn primary">Ranking</RouterLink>
+        <RouterLink to="/lobby" class="btn">Lobby</RouterLink>
+      </div>
     </div>
     <HeroArt />
   </header>
   <div class="cards">
-    <RouterLink to="/ranking"
-      ><section><small>Gracze</small><strong>18</strong>Ranking →</section></RouterLink
-    >
-    <RouterLink to="/statystyki"
-      ><section><small>Rozegrane mecze</small><strong>117</strong>Statystyki →</section></RouterLink
-    >
+    <section class="tile">
+      <div>
+        <p>Gracze</p>
+        <b>{{ stats?.players ?? '—' }}</b>
+      </div>
+      <RouterLink to="/ranking" class="btn">Ranking</RouterLink>
+    </section>
+    <section class="tile">
+      <div>
+        <p>Rozegrane mecze</p>
+        <b>{{ stats?.matches ?? '—' }}</b>
+      </div>
+      <RouterLink to="/statystyki" class="btn">Statystyki</RouterLink>
+    </section>
   </div>
-  <section>
-    <small>YouTube / KroLu</small>
-    <h2>Najnowszy film</h2>
-    <p>Warcraft III / PZW+ · 3v3 z widzami</p>
-  </section>
+  <VideoCard v-if="video" :video="video" />
   <section v-if="links.length">
     <h2>Linki społeczności</h2>
     <div class="flex flex-wrap gap-3">
@@ -62,3 +88,32 @@ onMounted(async () => {
     </div>
   </section>
 </template>
+<style scoped>
+h1 {
+  font-size: clamp(36px, 4.2vw, 80px);
+}
+.hero .btn,
+.tile .btn {
+  min-width: 120px;
+  text-align: center;
+}
+.btn:hover {
+  filter: brightness(1.16);
+}
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 20px;
+}
+.tile p {
+  font-weight: 700;
+}
+.tile b {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(30px, 2.3vw, 42px);
+  line-height: 1.2;
+}
+</style>

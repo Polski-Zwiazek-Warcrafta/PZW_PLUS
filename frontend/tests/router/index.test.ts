@@ -62,7 +62,7 @@ it('it should display the selected page and reserve the gallery for its own rout
   }
   await router.push('/');
   await flushPromises();
-  expect(wrapper.get('main a[href="/ranking"]').text()).toContain('Gracze');
+  expect(wrapper.get('main a[href="/ranking"]').text()).toBe('Ranking');
   wrapper.unmount();
 });
 

@@ -21,7 +21,7 @@ Etapy poniżej opisują zakres. Realizujemy go w tej kolejności:
 
 YouTube podłączamy na samym końcu. Zgłoszenie z czatu można połączyć z istniejącym graczem, więc jeden gracz może mieć kilka kont.
 
-**Stan prac** — gotowe w kodzie: zapisy i lista zgłoszeń, składy, balans, koło map, wynik meczu, cofanie i korekta wyników, lista graczy z historią zmian, ranking oraz odczyt czatu Twitcha po nazwie kanału, bez klucza transmisji. Sprawdzone testami z atrapami bazy i w przeglądarce na danych przykładowych. Połączenie z czatem Twitcha sprawdzone na żywo, bez prawdziwego `!join`. Widoki odświeżają się co 3 sekundy, Socket.IO nie jest podłączony. Zadania etapów 4–9 odznaczamy po wspólnej próbie na prawdziwej bazie MongoDB i czacie.
+**Stan prac** — gotowe w kodzie: zapisy i lista zgłoszeń, składy, balans, koło map, wynik meczu, cofanie i korekta wyników, lista graczy z historią zmian, ranking oraz odczyt czatu Twitcha po nazwie kanału, bez klucza transmisji. Sprawdzone testami z atrapami bazy i w przeglądarce na danych przykładowych. Zapisy z czatu Twitcha, lobby, koło i wyniki sprawdzone przez prowadzącego na żywo. Strona główna i Statystyki działają na danych z ligi. Widoki odświeżają się co 3 sekundy, Socket.IO nie jest podłączony. Nieodznaczone zadania etapów 4–9 wymagają jeszcze osobnego sprawdzenia albo YouTube.
 
 ## Etap 1 — Architektura i wygląd aplikacji
 
@@ -176,7 +176,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 - [ ] Po podłączeniu koła do Lobby usunąć przycisk testowy z biblioteki.
 - [ ] Zarządzać mapami wyłącznie w zakładce Mapy. Wszystkie dodane mapy automatycznie trafiają do losowania. Usunięcie wyklucza mapę z kolejnych losowań bez zmian w istniejących turach i meczach.
 - [ ] Przetestować dodanie i usunięcie mapy w trakcie cyklu. Przy pustej bibliotece zablokować losowanie i pokazać link do zakładki Mapy.
-- [ ] W zakładce Lobby przycisk „Losuj mapę” otwiera dialog z jednym kołem fortuny dla całej tury. Wszystkie lobby tej tury, także dodane później, mają tę samą mapę i miniaturę. Na kartach pokazać nazwę mapy bez dodatkowego oznaczenia wspólnej puli. Wylosowana mapa znika z koła do końca cyklu.
+- [x] W zakładce Lobby przycisk „Losuj mapę” otwiera dialog z jednym kołem fortuny dla całej tury. Wszystkie lobby tej tury, także dodane później, mają tę samą mapę i miniaturę. Na kartach pokazać nazwę mapy bez dodatkowego oznaczenia wspólnej puli. Wylosowana mapa znika z koła do końca cyklu.
 - [ ] Po wylosowaniu ostatniej mapy przywrócić przed kolejnym losowaniem wszystkie aktualnie dostępne mapy z zakładki Mapy. Cykl jest wspólny dla wszystkich lobby. Przycisk „Przywróć wszystkie mapy” w oknie koła wypełnia je ponownie w dowolnej chwili. Zachować stan koła między meczami i po odświeżeniu strony.
 - [ ] Test koła — przy trzech mapach pierwsze trzy losowania dają trzy różne mapy, a czwarte korzysta z pełnej puli. Cofnięcie wyniku zachowuje mapę meczu i stan koła.
 
@@ -185,9 +185,9 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 ### Zapisy i kolejka
 
 - [ ] Najpierw przetestować obsługę tury na ręcznych zgłoszeniach i przykładowych zdarzeniach. Podłączenie czatów przewiduje etap 9.
-- [ ] „Start zapisów” rozpoczyna nową turę od pustej listy. Usunąć wszystkie poprzednie zgłoszenia, również niewybranych osób. Zachować aktywne lobby, ich składy, rezerwacje i mapy. Po zamknięciu zapisów nowe lobby przypisać do nowej tury.
+- [x] „Start zapisów” rozpoczyna nową turę od pustej listy. Usunąć wszystkie poprzednie zgłoszenia, również niewybranych osób. Zachować aktywne lobby, ich składy, rezerwacje i mapy. Po zamknięciu zapisów nowe lobby przypisać do nowej tury.
 - [ ] Duży zielony przycisk „Start zapisów” nad listą zgłoszeń otwiera zapisy na obu czatach i zmienia się w czerwony przycisk „Zakończ zapisy”. Sam start nie tworzy lobby.
-- [ ] Podczas nasłuchiwania pokazywać listę !join na żywo. Jedyna dostępna akcja streamera to „Zakończ zapisy”. Zablokować wszystkie inne działania w interfejsie i na serwerze, w tym ręczne zgłoszenia, edycję, reset, tworzenie i obsługę lobby, losowanie oraz wyniki. Zachować istniejące lobby. Zebranie sześciu lub więcej osób nie kończy zapisów automatycznie.
+- [x] Podczas nasłuchiwania pokazywać listę !join na żywo. Jedyna dostępna akcja streamera to „Zakończ zapisy”. Zablokować wszystkie inne działania w interfejsie i na serwerze, w tym ręczne zgłoszenia, edycję, reset, tworzenie i obsługę lobby, losowanie oraz wyniki. Zachować istniejące lobby. Zebranie sześciu lub więcej osób nie kończy zapisów automatycznie.
 - [ ] Po kliknięciu „Zakończ zapisy” zatrzymać przyjmowanie !join na obu platformach. Zachować listę uczestników i dopiero wtedy odblokować „+ Dodaj lobby” oraz wybór graczy z tej listy. Tworzenie kolejnych lobby nie wznawia nasłuchiwania.
 - [ ] Poza aktywnym nasłuchiwaniem umożliwić ręczne dodawanie do kolejki, żeby można było rozegrać mecz również bez czatu.
 - [ ] Po zamknięciu zapisów tylko streamer może usunąć pojedyncze zgłoszenie. Nie usuwać profilu ani nie rozbijać aktywnego lobby. Oddzielić tę czynność od resetu całej listy.
@@ -198,7 +198,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 
 ### Równoległe lobby
 
-- [ ] Dopiero po zakończeniu nasłuchiwania streamer może tworzyć pierwsze i kolejne lobby przyciskiem „+ Dodaj lobby”, niezależnie zapisywać ich wyniki i przewijać kolejne rzędy. Liczba lobby jest nieograniczona. Cztery jednocześnie widoczne karty to przykład układu. Pokazać nazwę, stan i liczbę graczy każdego lobby.
+- [x] Dopiero po zakończeniu nasłuchiwania streamer może tworzyć pierwsze i kolejne lobby przyciskiem „+ Dodaj lobby”, niezależnie zapisywać ich wyniki i przewijać kolejne rzędy. Liczba lobby jest nieograniczona. Cztery jednocześnie widoczne karty to przykład układu. Pokazać nazwę, stan i liczbę graczy każdego lobby.
 - [ ] Wszystkie lobby danej tury korzystają z jednej zamkniętej listy zgłoszeń ręcznych oraz !join z Twitcha i YouTube. Streamer wybiera zawodników wyłącznie z tej listy.
 - [ ] Rozróżniać tury na kartach lobby. Każda nowa tura wymaga nowego losowania. Pozwolić zakręcić ponownie. Zmieniać mapę tylko w lobby bieżącej tury, także dla kolejnych lobby tej tury. Nie modyfikować poprzednich tur ani zapisanych meczów. Każde losowanie zużywa mapę z puli do końca cyklu.
 - [ ] W lobby pokazać duże komunikaty o balansie i reakcje KroLu przy mapie. Koło fortuny wyłącznie w dialogu przy lobby. Zakładka Mapy służy do dodawania, edycji i usuwania map z nazwą i zdjęciem.
@@ -207,12 +207,12 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 
 ### Układanie składu na żywo
 
-- [ ] Po zakończeniu zapisów „+ Dodaj lobby” otwiera roboczy skład. Po lewej lista zgłoszeń z checkboxami, po prawej stale widoczne drużyny A/B, licznik 0–6, stan balansu i akcje. Bez dialogu podmiany gracza i dodatkowego przycisku obliczania składu.
+- [x] Po zakończeniu zapisów „+ Dodaj lobby” otwiera roboczy skład. Po lewej lista zgłoszeń z checkboxami, po prawej stale widoczne drużyny A/B, licznik 0–6, stan balansu i akcje. Bez dialogu podmiany gracza i dodatkowego przycisku obliczania składu.
 - [ ] Kliknięcie checkboxa lub wiersza przełącza wybór. Nie przesuwać wierszy, nie resetować wyszukiwania ani przewijania. Wyłączone pozycje wyjaśniają powód (inne lobby lub brak profilu). „Dodaj” przy nowym graczu uzupełnia profil, zachowując roboczy skład.
 - [ ] Po zaznaczeniu gracza zarezerwować go w tym lobby. W pozostałych pokazać np. „Zajęty w Lobby 2” i zablokować wybór również na serwerze. Zwolnić rezerwację roboczą po odznaczeniu. Rezerwację zatwierdzonego składu zwolnić po zapisaniu podmiany, anulowaniu wstrzymanego lobby lub zatwierdzeniu wygranej A albo B.
 - [ ] Przy 0–5 graczach pokazać zajęte i wolne miejsca, liczbę brakujących osób i nieaktywny przycisk zatwierdzenia. Nie pokazywać starej oceny. Algorytm nie wybiera zawodników.
-- [ ] W zwykłym lobby 3v3 streamer wybiera wyłącznie uczestników. Podział na A i B jest zawsze automatyczny. Po każdej zmianie szóstki wyznaczyć drużyny od nowa. Serwer wyznacza składy z listy sześciu graczy i nie przyjmuje ręcznego przypisania do drużyn.
-- [ ] Szóste zaznaczenie automatycznie wylicza podział i przewagę bez przeładowania. Przy 6/6 umożliwić odznaczenie dowolnej osoby, a siódmy wybór zablokować. Podpowiedzieć, że w celu podmiany wystarczy odznaczyć gracza i wybrać innego.
+- [x] W zwykłym lobby 3v3 streamer wybiera wyłącznie uczestników. Podział na A i B jest zawsze automatyczny. Po każdej zmianie szóstki wyznaczyć drużyny od nowa. Serwer wyznacza składy z listy sześciu graczy i nie przyjmuje ręcznego przypisania do drużyn.
+- [x] Szóste zaznaczenie automatycznie wylicza podział i przewagę bez przeładowania. Przy 6/6 umożliwić odznaczenie dowolnej osoby, a siódmy wybór zablokować. Podpowiedzieć, że w celu podmiany wystarczy odznaczyć gracza i wybrać innego.
 - [ ] Przy zmianie 6 → 5 → 6 zachować pozostałą piątkę, natychmiast zwolnić usunięte miejsce i przeliczyć podział oraz komunikat dla nowej szóstki. Odrzucać spóźnione odpowiedzi dla poprzedniego składu. Nie zmieniać mapy ani pozostałych lobby.
 - [ ] Przy pełnym składzie pokazać „Utwórz lobby” lub „Zapisz wybór”. Przy bardzo dużej przewadze pozostawić świadomy wybór „Graj mimo przewagi”. Sam wybór szóstki nie rozpoczyna meczu. Przed zapisem ponownie zweryfikować dostępność graczy na serwerze.
 - [ ] „Zmień graczy” przed rozpoczęciem gry otwiera ten sam widok z zaznaczoną szóstką. Rezerwacje pierwotnego składu zachować do zapisu zmian. „Anuluj zmiany” przywraca poprzedni skład. „Anuluj wybór” porzuca nowy szkic i zwalnia jego rezerwacje.
@@ -222,19 +222,19 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 ### Obsługa pojedynczego meczu
 
 - [ ] W publicznym Lobby pokazywać na żywo status zapisów, zgłoszenia, aktywne lobby, składy z rasami i rangami, komunikat o przewadze, wybraną mapę z miniaturą i wynik meczu. Ukryć MMR, dewiację oraz procentowe szanse zwycięstwa.
-- [ ] „Wygrana A” i „Wygrana B” otwierają potwierdzenie z numerem lobby, mapą, składem zwycięzców i punktacją. Dopiero potwierdzenie zapisuje wynik. Anulowanie niczego nie zmienia.
+- [x] „Wygrana A” i „Wygrana B” otwierają potwierdzenie z numerem lobby, mapą, składem zwycięzców i punktacją. Dopiero potwierdzenie zapisuje wynik. Anulowanie niczego nie zmienia.
 - [ ] Zatwierdzenie wygranej A lub B usuwa rozegrane lobby z aktywnych. Przed rozpoczęciem gry, w tym przy wstrzymanym meczu, streamer może kliknąć „Usuń lobby” i potwierdzić anulowanie tego lobby. Zwolnić rezerwacje bez zapisywania wyniku i bez zmiany MMR, dewiacji, punktów, statystyk, mapy i pozostałych lobby. Gracze pozostają dostępni, jeżeli ich zgłoszeń nie zresetowano. W zakładce Mecze zachować przycisk „Cofnij wynik”.
 
 ## Etap 8 — Mecze i cofanie wyników
 
-- [ ] Pozwolić zatwierdzić zwycięstwo A lub B. Zapisać składy, mapę, rasy, wynik, punkty i stan MMR oraz dewiacji przed i po meczu.
+- [x] Pozwolić zatwierdzić zwycięstwo A lub B. Zapisać składy, mapę, rasy, wynik, punkty i stan MMR oraz dewiacji przed i po meczu.
 - [ ] Liczyć zmiany całej szóstki z jednego stanu sprzed meczu. Zapisać wynik i aktualizacje razem, zabezpieczyć przed podwójnym kliknięciem.
 - [ ] Po zatwierdzeniu wyniku oznaczyć zgłoszenia całej szóstki jako wykorzystane. Zwolnienie rezerwacji nie przywraca graczy do kolejki. Aby zagrać ponownie, każdy wpisuje !join podczas kolejnych otwartych zapisów. Zgłoszenie z poprzedniej tury nie blokuje nowego !join.
 - [ ] Wyświetlić historię meczów w panelu streamera. W szczegółach pokazać datę, turę, lobby, składy, mapę, wynik oraz zmiany punktów, MMR i dewiacji.
 - [ ] Zapisywać wyniki do wspólnego rankingu sezonu. „Cofnij wynik” dotyczy tylko danego meczu i nie może nadpisać zmian z innych lobby.
-- [ ] „Cofnij wynik” przywraca ten sam mecz z zachowanymi składami, rasami i mapą, bez wskazanego zwycięzcy. Wycofać punkty, zmiany MMR i dewiacji oraz wpływ meczu na ranking, liczniki i statystyki. Zabezpieczyć cofnięcie przed podwójnym kliknięciem.
+- [x] „Cofnij wynik” przywraca ten sam mecz z zachowanymi składami, rasami i mapą, bez wskazanego zwycięzcy. Wycofać punkty, zmiany MMR i dewiacji oraz wpływ meczu na ranking, liczniki i statystyki. Zabezpieczyć cofnięcie przed podwójnym kliknięciem.
 - [ ] Zakładka Mecze jest publiczna, bez MMR, dewiacji i przycisków korekty. Streamer może w niej także trwale usunąć mecz po potwierdzeniu, z przeliczeniem rankingu. Umożliwić cofnięcie dowolnego wyniku bez limitu czasu, także po kolejnych meczach. Zachować historię korekty. Przeliczać zależne wyniki chronologicznie z uwzględnieniem późniejszych ręcznych korekt i obowiązujących wtedy reguł. Zachować niezależne wyniki. Nie zwalniać rezerwacji z innego aktywnego lobby.
-- [ ] Pozwolić ponownie wskazać zwycięzcę A lub B i zapisać wynik w tym samym meczu.
+- [x] Pozwolić ponownie wskazać zwycięzcę A lub B i zapisać wynik w tym samym meczu.
 - [ ] Sprawdzić wygraną faworyta i słabszej drużyny oraz cofnięcie i zmianę wyniku. Punktację ustalać z ostatecznych składów i wartości sprzed meczu.
 - [ ] Test korekty — zapisać wygraną A, kliknąć „Cofnij wynik”, sprawdzić stan sprzed meczu, następnie zapisać wygraną B. Po odświeżeniu porównać ranking, MMR, dewiacje i statystyki z wariantem, w którym od razu wygrała B. Mecz i mapa mają być policzone dokładnie raz.
 - [ ] Test równoległy — rozdzielić 12 graczy między dwa lobby, sprawdzić blokadę podwójnego wyboru, zapisać oba wyniki i poprawić pierwszy. Drugi mecz pozostaje bez zmian, a ranking obejmuje oba prawidłowe wyniki po jednym razie.
@@ -270,9 +270,9 @@ dokładnie raz.
 
 ### Strona główna i regulamin
 
-- [ ] Strona główna pod logo PZW+ dla obu ról pokazuje liczbę graczy, rozegrane mecze i najnowszy film YouTube. Kafelek „Gracze” otwiera ranking odpowiedniej roli. Pominąć liczbę lobby, najczęstszą mapę, czołówkę i popularność ras.
-- [ ] Wyświetlać najnowszy film z kanału YouTube z miniaturą i linkiem.
-- [ ] W zakładce Zasady wyświetlić [Regulamin PZW](regulamin.md).
+- [x] Strona główna pod logo PZW+ dla obu ról pokazuje liczbę graczy, rozegrane mecze i najnowszy film YouTube. Kafelek „Gracze” otwiera ranking odpowiedniej roli. Pominąć liczbę lobby, najczęstszą mapę, czołówkę i popularność ras.
+- [x] Wyświetlać najnowszy film z kanału [KroLu](https://www.youtube.com/@KroLuYT) z miniaturą, odtwarzaniem na stronie i linkiem. Shortsy są pomijane. Serwer sprawdza kanał co 10 minut, bez klucza API.
+- [x] W zakładce Zasady wyświetlić [Regulamin PZW](regulamin.md).
 
 ### Ranking, profile i Tier Lista
 
@@ -284,14 +284,14 @@ dokładnie raz.
 
 ### Statystyki i historia
 
-- [ ] Pokazać liczbę rozegranych meczów na każdej mapie i liczbę graczy w każdej randze.
-- [ ] Do statystyk TOP N wybierać aktualną czołówkę sezonu według punktów, bez pierwszeństwa TOP 4 MMR i bez progu liczby gier. Remisy rozstrzygać jak w klasyfikacji punktowej. Uwzględniać mecze bieżącego sezonu tych graczy także sprzed ich wejścia do TOP N.
-- [ ] Pokazać dwa zakresy statystyk ras obok siebie — „Wszyscy gracze” oraz „TOP N”. N odpowiada liczbie finalistów wybranej przez streamera przy tworzeniu sezonu (np. TOP 15). W obu zakresach pokazać liczbę i udział procentowy graczy według ras.
-- [ ] Pokazać procent zwycięstw każdej rasy dla wszystkich graczy i osobno dla aktualnego TOP N. Opisać sposób liczenia przy kilku graczach tej samej rasy.
-- [ ] Obsłużyć brak gier i brak danych o rasie bez przypisywania fikcyjnych wyników.
-- [ ] Test zmiany rasy — po zmianie orka na nocnego elfa w TOP 15 liczba elfów rośnie o 1, a orków maleje o 1 w obu zestawieniach. Zmiana gracza spoza TOP 15 aktualizuje tylko zestawienie ogólne.
-- [ ] Po zapisaniu, cofnięciu lub korekcie wyniku przeliczyć skład TOP N i oba zestawy statystyk. Sprawdzić zmianę gracza na granicy TOP N i sezon z mniejszą liczbą graczy niż N.
-- [ ] Zweryfikować statystyki bieżącego sezonu i zbiorcze poza zakładką historii sezonów.
+- [x] Pokazać liczbę rozegranych meczów na każdej mapie i liczbę graczy w każdej randze.
+- [x] Do statystyk TOP N wybierać pierwsze N miejsc aktualnego rankingu. Gracze z TOP 4 MMR, którzy spełnili próg gier, są w nim zawsze. Uwzględniać mecze bieżącego sezonu tych graczy także sprzed ich wejścia do TOP N.
+- [x] Pokazać dwa zakresy statystyk ras obok siebie — „Wszyscy gracze” oraz „TOP N”. N odpowiada liczbie finalistów wybranej przez streamera przy tworzeniu sezonu (np. TOP 15). W obu zakresach pokazać liczbę i udział procentowy graczy według ras.
+- [x] Pokazać procent zwycięstw każdej rasy dla wszystkich graczy i osobno dla aktualnego TOP N. Każdy gracz w meczu liczy się osobno. Bez opisu liczenia na stronie.
+- [x] Obsłużyć brak gier i brak danych o rasie bez przypisywania fikcyjnych wyników.
+- [x] Test zmiany rasy — po zmianie orka na nocnego elfa w TOP 15 liczba elfów rośnie o 1, a orków maleje o 1 w obu zestawieniach. Zmiana gracza spoza TOP 15 aktualizuje tylko zestawienie ogólne.
+- [x] Po zapisaniu, cofnięciu lub korekcie wyniku przeliczyć skład TOP N i oba zestawy statystyk. Sprawdzić zmianę gracza na granicy TOP N i sezon z mniejszą liczbą graczy niż N.
+- [x] Zweryfikować statystyki bieżącego sezonu i zbiorcze poza zakładką historii sezonów.
 - [ ] Dodać zakładkę „Historia sezonów”. Po wybraniu nazwy pokazać tylko końcowy ranking oraz zwycięską drużynę ze składem i wynikiem BO5. Bez historii pojedynczych meczów i szczegółowych statystyk w
       archiwum.
 

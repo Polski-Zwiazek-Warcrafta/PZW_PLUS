@@ -19,6 +19,7 @@ import {
   signupInputSchema,
   statsSchema,
   statsScopeSchema,
+  videoSchema,
 } from '../src/index.js';
 
 it('it should reject unknown races and invalid API responses', () => {
@@ -249,6 +250,13 @@ it('it should strip ratings and editing details from the public match history', 
     season: 'Sezon 01',
     matches: [{ ...match, players: [player] }],
   });
+});
+
+it('it should accept only a real YouTube video id', () => {
+  const video = { id: 't-RDXl4Yxvg', title: 'Film', date: '2026-12-31T13:20:48+00:00' };
+  expect(videoSchema.safeParse(video).success).toBe(true);
+  expect(videoSchema.safeParse({ ...video, id: '"><script>' }).success).toBe(false);
+  expect(videoSchema.safeParse({ ...video, id: '' }).success).toBe(false);
 });
 
 it('it should strip hidden values from statistics and limit the scope', () => {

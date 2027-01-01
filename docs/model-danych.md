@@ -30,6 +30,12 @@ Docelowy serwer MongoDB działa bez repliki, więc nie obsługuje transakcji. Op
 
 Serwer czyta publiczny czat anonimowo. Wystarcza nazwa kanału, bez klucza transmisji, hasła i tokenu. `!join` i `!leave` działają wyłącznie przy otwartych zapisach.
 
+## Statystyki i film z YouTube
+
+Statystyki nie mają własnej kolekcji. Serwer liczy je przy każdym odczycie z udziałów w sezonie i meczów ze wskazanym zwycięzcą, więc cofnięcie, korekta i zmiana rasy działają od razu. Liczba graczy według ras korzysta z rasy w profilu, a win ratio z rasy zapisanej w meczu. Każdy uczestnik liczy się osobno. TOP N to pierwsze N miejsc rankingu, więc zawsze obejmuje TOP 4 MMR po spełnieniu progu gier. Zakres „Wszystkie sezony” pomija usunięte sezony.
+
+Najnowszy film pochodzi z publicznej listy RSS kanału KroLu. Serwer trzyma odpowiedź w pamięci przez 10 minut. Przy awarii YouTube pokazuje ostatni znany film i ponawia próbę po minucie.
+
 ## Prowadzący i integracje
 
 Konto skonfigurowane w środowisku ma stały identyfikator niezależny od loginu. Dla kolejnego administratora trzeba nadać osobny identyfikator. Para `ownerId` i `platform` jest unikalna. API pobiera właściciela z sesji i zwraca jedynie platformę i identyfikator kanału. Powiązania graczy z czatem są niezależne od integracji prowadzącego. Sekrety dostawców mają być przechowywane oddzielnie, a dokument integracji zawiera wyłącznie referencję do nich.

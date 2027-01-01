@@ -19,7 +19,7 @@ Etapy poniżej opisują zakres. Realizujemy go w tej kolejności:
 4. Gracze — lista, edycja i historia zmian.
 5. Ranking na prawdziwych danych.
 
-YouTube podłączamy na samym końcu. Zgłoszenie z czatu można połączyć z istniejącym graczem, więc jeden gracz może mieć kilka kont.
+Czat YouTube działa po nazwie kanału i wymaga klucza `YOUTUBE_API_KEY` na serwerze. Do sprawdzenia na prawdziwej transmisji. Zgłoszenie z czatu można połączyć z istniejącym graczem, więc jeden gracz może mieć kilka kont.
 
 **Stan prac** — gotowe w kodzie: zapisy i lista zgłoszeń, składy, balans, koło map, wynik meczu, cofanie i korekta wyników, lista graczy z historią zmian, ranking oraz odczyt czatu Twitcha po nazwie kanału, bez klucza transmisji. Sprawdzone testami z atrapami bazy i w przeglądarce na danych przykładowych. Zapisy z czatu Twitcha, lobby, koło i wyniki sprawdzone przez prowadzącego na żywo. Strona główna i Statystyki działają na danych z ligi. Widoki odświeżają się co 3 sekundy, Socket.IO nie jest podłączony. Nieodznaczone zadania etapów 4–9 wymagają jeszcze osobnego sprawdzenia albo YouTube.
 

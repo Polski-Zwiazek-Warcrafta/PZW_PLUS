@@ -10,6 +10,7 @@ W katalogu głównym wybierz Node przez `nvm use 24.22.3`. Przy pierwszej instal
 - `DB_NAME` — baza danych używana również do uwierzytelniania.
 - `DB_USER` i `DB_PASS` — dane dostępu do MongoDB.
 - `PORT` — opcjonalny port API, domyślnie 3000.
+- `YOUTUBE_API_KEY` — opcjonalny klucz YouTube Data API v3 do czytania czatu transmisji. W Google Cloud utwórz projekt, włącz „YouTube Data API v3” i utwórz klucz API ograniczony do tej usługi.
 
 `npm run dev` uruchamia obie aplikacje. Otwórz [lokalny frontend](http://127.0.0.1:5173). Vite przekazuje żądania `/api` do backendu. Zatrzymaj serwery przez Ctrl+C. Po zmianie pliku `.env` uruchom je ponownie.
 

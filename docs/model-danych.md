@@ -38,6 +38,14 @@ Docelowy serwer MongoDB działa bez repliki, więc nie obsługuje transakcji. Op
 
 Serwer czyta publiczny czat anonimowo. Wystarcza nazwa kanału, bez klucza transmisji, hasła i tokenu. `!join` i `!leave` działają wyłącznie przy otwartych zapisach.
 
+## Czat YouTube
+
+- Streamer podaje tylko kanał. Serwer sam znajduje trwającą publiczną transmisję wśród najnowszych filmów kanału i czyta jej czat przez oficjalne YouTube Data API v3.
+- API wymaga darmowego klucza `YOUTUBE_API_KEY` w `.env`. Klucz zostaje na serwerze i jest wysyłany w nagłówku. Bez niego działa wszystko oprócz czatu YouTube.
+- Dzienny limit Google to 10 000 jednostek, a odczyt czatu kosztuje 5. Dlatego serwer czyta czat co 6 sekund i tylko przy otwartych zapisach. Limit wystarcza na około 3 godziny otwartych zapisów dziennie.
+- Liczą się wiadomości napisane po starcie zapisów. Powtórnie odebrana wiadomość nie tworzy drugiego zgłoszenia.
+- Konto rozpoznaje stały identyfikator kanału widza, nigdy nick.
+
 ## Statystyki i film z YouTube
 
 Statystyki nie mają własnej kolekcji. Serwer liczy je przy każdym odczycie z udziałów w sezonie i meczów ze wskazanym zwycięzcą, więc cofnięcie, korekta i zmiana rasy działają od razu. Liczba graczy według ras korzysta z rasy w profilu, a win ratio z rasy zapisanej w meczu. Każdy uczestnik liczy się osobno. TOP N to pierwsze N miejsc rankingu, więc zawsze obejmuje TOP 4 MMR po spełnieniu progu gier. Zakres „Wszystkie sezony” pomija usunięte sezony.

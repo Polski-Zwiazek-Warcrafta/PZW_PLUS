@@ -3,6 +3,7 @@ import { reactive } from 'vue';
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { defaultSettings } from '@pzw/shared';
 import TierPage from '../../src/pages/TierPage.vue';
+import { receive } from '../support/live';
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), auth: {} as Record<string, unknown> }));
 
@@ -122,5 +123,26 @@ it('it should retry after a failed request', async () => {
   await page.get('section button').trigger('click');
   await flushPromises();
   expect(page.findAll('.tiers > li')).toHaveLength(2);
+  page.unmount();
+});
+
+it('it should move players between ranks as soon as a result changes them', async () => {
+  const page = mount(TierPage);
+  await flushPromises();
+  expect(page.findAll('.people')[0]!.text()).toContain('Wiking');
+  const [first, last] = publicData.tiers;
+  const moved = {
+    ...publicData,
+    tiers: [
+      { ...first, players: [] },
+      { ...last, players: [person] },
+    ],
+  };
+
+  vi.mocked(fetch).mockImplementation(async () => Response.json(moved));
+
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.findAll('.people')[1]!.text()).toContain('Wiking');
   page.unmount();
 });

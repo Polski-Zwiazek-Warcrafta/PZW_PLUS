@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router';
 import ProfileDialog from '../../../src/components/shared/ProfileDialog.vue';
 import { makeRouter } from '../../../src/router';
 import { standing, useDialogs } from '../../support/data';
+import { receive } from '../../support/live';
 
 useDialogs();
 
@@ -59,4 +60,24 @@ it('it should retry a failed request and describe a player without matches', asy
   await flushPromises();
   expect(page.text()).toContain('Brak rozegranych meczów.');
   expect(page.find('.bar').exists()).toBe(false);
+});
+
+it('it should follow new results while it is open', async () => {
+  const body = { season: 'Sezon 01', player: standing, matches };
+  const request = vi.fn(async () => Response.json(body));
+  vi.stubGlobal('fetch', request);
+  const page = mount(ProfileDialog, { props, global });
+  await flushPromises();
+  expect(page.findAll('tbody tr')).toHaveLength(2);
+
+  request.mockImplementation(async () => Response.json({ ...body, matches: matches.slice(1) }));
+
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.findAll('tbody tr')).toHaveLength(1);
+  request.mockRejectedValue(new Error());
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.findAll('tbody tr')).toHaveLength(1);
+  page.unmount();
 });

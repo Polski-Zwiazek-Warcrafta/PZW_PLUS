@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { publicTiersSchema, type AdminTiers, type PublicTiers } from '@pzw/shared';
 import { get } from '../api/client';
+import { useLive } from '../live';
 import { useAuth } from '../stores/auth';
 import { plural, rankColor } from '../text';
 import BaseButton from '../components/base/BaseButton.vue';
@@ -27,11 +28,13 @@ async function load() {
     const result = auth.authenticated ? await auth.tiers() : await get('tiers', publicTiersSchema);
     if (current === version) data.value = result;
   } catch {
-    if (current === version) failed.value = true;
+    if (current === version) failed.value = !data.value;
   }
 }
 
 onMounted(load);
+
+useLive(load);
 
 watch(
   () => auth.authenticated,

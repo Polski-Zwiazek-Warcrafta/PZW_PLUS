@@ -1,4 +1,5 @@
 import type { ChatStatus } from '@pzw/shared';
+import { announce } from '../../live.js';
 import { readCommand, type ChatCommand } from './command.js';
 
 const address = 'https://youtube.googleapis.com/youtube/v3/';
@@ -262,6 +263,7 @@ export function createYoutubeChat(load: typeof fetch = (...args) => fetch(...arg
     }
     running = true;
     const started = version;
+    const before = status;
     let delay: number | undefined;
     try {
       delay = await work();
@@ -269,6 +271,7 @@ export function createYoutubeChat(load: typeof fetch = (...args) => fetch(...arg
       delay = recover(error);
     }
     running = false;
+    if (status !== before) announce('lobby');
     if (waiting) {
       waiting = false;
       schedule(0);

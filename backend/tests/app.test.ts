@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { io } from 'socket.io-client';
 import { createApp } from '../src/app.js';
 
 let url: string;
@@ -49,4 +50,25 @@ it('it should serve the newest video even without the database', async () => {
   spy.mockRestore();
 
   await new Promise<void>((resolve) => offline.close(() => resolve()));
+});
+
+it('it should accept a live connection and announce nothing after a refused change', async () => {
+  const credentials = { login: 'demo', password: 'fake' };
+  const league = createApp(() => false, credentials);
+  league.listen(0, '127.0.0.1');
+  await once(league, 'listening');
+  const base = 'http://127.0.0.1:' + (league.address() as { port: number }).port;
+  const page = io(base, { path: '/api/live', reconnection: false });
+  const received: unknown[][] = [];
+
+  page.on('changed', (...args) => received.push(args));
+
+  await new Promise<void>((resolve) => page.on('connect', resolve));
+  // Nobody is signed in, so this change is refused and not announced.
+  expect((await fetch(base + '/api/admin/lobby/start', { method: 'POST' })).status).toBe(401);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  expect(received).toEqual([]);
+  page.disconnect();
+
+  await new Promise<void>((resolve) => league.close(() => resolve()));
 });

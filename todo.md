@@ -21,7 +21,7 @@ Etapy poniżej opisują zakres. Realizujemy go w tej kolejności:
 
 Czat YouTube działa po nazwie kanału i wymaga klucza `YOUTUBE_API_KEY` na serwerze. Do sprawdzenia na prawdziwej transmisji. Zgłoszenie z czatu można połączyć z istniejącym graczem, więc jeden gracz może mieć kilka kont.
 
-**Stan prac** — gotowe w kodzie: zapisy i lista zgłoszeń, składy, balans, koło map, wynik meczu, cofanie i korekta wyników, lista graczy z historią zmian, ranking oraz odczyt czatu Twitcha po nazwie kanału, bez klucza transmisji. Sprawdzone testami z atrapami bazy i w przeglądarce na danych przykładowych. Zapisy z czatu Twitcha, lobby, koło i wyniki sprawdzone przez prowadzącego na żywo. Strona główna i Statystyki działają na danych z ligi. Widoki odświeżają się co 3 sekundy, Socket.IO nie jest podłączony. Nieodznaczone zadania etapów 4–9 wymagają jeszcze osobnego sprawdzenia albo YouTube.
+**Stan prac** — gotowe w kodzie: zapisy i lista zgłoszeń, składy, balans, koło map, wynik meczu, cofanie i korekta wyników, lista graczy z historią zmian, ranking oraz odczyt czatu Twitcha po nazwie kanału, bez klucza transmisji. Sprawdzone testami z atrapami bazy i w przeglądarce na danych przykładowych. Zapisy z czatu Twitcha, lobby, koło i wyniki sprawdzone przez prowadzącego na żywo. Strona główna i Statystyki działają na danych z ligi. Otwarte strony zmieniają się od razu przez Socket.IO. Serwer wysyła tylko sygnał o zmianie, a strona pobiera dane zgodne z uprawnieniami. Nieodznaczone zadania etapów 4–9 wymagają jeszcze osobnego sprawdzenia albo YouTube.
 
 ## Etap 1 — Architektura i wygląd aplikacji
 
@@ -173,7 +173,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 
 - [x] Dodać formularz nazwy mapy i przesyłania zdjęcia z podglądem miniatury. Zdjęcie można dołączyć później.
 - [x] Dodać edycję i usuwanie z potwierdzeniem oraz tymczasowy przycisk „Testuj koło” w Mapach. Próbne losowanie nie zapisuje wyniku i nie zużywa mapy.
-- [ ] Po podłączeniu koła do Lobby usunąć przycisk testowy z biblioteki.
+- [x] Po podłączeniu koła do Lobby usunąć przycisk testowy z biblioteki.
 - [ ] Zarządzać mapami wyłącznie w zakładce Mapy. Wszystkie dodane mapy automatycznie trafiają do losowania. Usunięcie wyklucza mapę z kolejnych losowań bez zmian w istniejących turach i meczach.
 - [ ] Przetestować dodanie i usunięcie mapy w trakcie cyklu. Przy pustej bibliotece zablokować losowanie i pokazać link do zakładki Mapy.
 - [x] W zakładce Lobby przycisk „Losuj mapę” otwiera dialog z jednym kołem fortuny dla całej tury. Wszystkie lobby tej tury, także dodane później, mają tę samą mapę i miniaturę. Na kartach pokazać nazwę mapy bez dodatkowego oznaczenia wspólnej puli. Wylosowana mapa znika z koła do końca cyklu.
@@ -247,7 +247,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 
 - [ ] Podłączyć kanał Twitch i aktywną transmisję YouTube. Pokazać stan każdego połączenia.
 - [ ] Automatycznie ponawiać połączenie z każdym czatem niezależnie. Po wznowieniu sprawdzić, czy zapisy tej tury są nadal otwarte.
-- [ ] Przesyłać zmiany zapisów, lobby i wyników przez Socket.IO. Po ponownym połączeniu pobrać aktualny stan zgodny z uprawnieniami odbiorcy.
+- [x] Przesyłać zmiany zapisów, lobby i wyników przez Socket.IO. Po ponownym połączeniu pobrać aktualny stan zgodny z uprawnieniami odbiorcy.
 - [ ] Przy otwartych zapisach obsługiwać !join oraz !leave na obu czatach. !leave usuwa tylko własne bieżące zgłoszenie. Po zamknięciu ignorować obie komendy i spóźnione wiadomości z poprzedniej tury.
 - [ ] Wyświetlać zgłoszenia na żywo wraz z platformą i nickiem. Powtórne !join nie tworzy drugiego wpisu.
 

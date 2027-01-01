@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
       strictPort: true,
-      proxy: { '/api': 'http://127.0.0.1:' + PORT },
+      proxy: { '/api': { target: 'http://127.0.0.1:' + PORT, ws: true } },
       fs: {
         deny: [
           '.env',
@@ -25,6 +25,6 @@ export default defineConfig(({ mode }) => {
         ],
       },
     },
-    test: { environment: 'jsdom' },
+    test: { environment: 'jsdom', setupFiles: './tests/support/setup.ts' },
   };
 });

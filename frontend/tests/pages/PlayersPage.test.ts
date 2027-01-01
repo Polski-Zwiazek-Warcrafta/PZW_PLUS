@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, expect, it, vi } from 'vitest';
 import PlayersPage from '../../src/pages/PlayersPage.vue';
+import { receive } from '../support/live';
 import { id, player, useDialogs } from '../support/data';
 
 const auth = vi.hoisted(() => ({
@@ -92,5 +93,14 @@ it('it should count accounts on one platform and refresh them after detaching', 
   await page.findAll('dialog')[2]!.findAll('.actions button')[1]!.trigger('click');
   await flushPromises();
   expect(page.get('td.account').text()).toBe('Twitch, YouTube');
+  page.unmount();
+});
+
+it('it should show changes made elsewhere at once', async () => {
+  const page = await render();
+  auth.players.mockResolvedValue([{ ...player, nick: 'Nowy nick' }]);
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.get('tbody').text()).toContain('Nowy nick');
   page.unmount();
 });

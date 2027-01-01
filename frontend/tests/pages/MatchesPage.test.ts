@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { reactive } from 'vue';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import MatchesPage from '../../src/pages/MatchesPage.vue';
+import { receive } from '../support/live';
 import { id, match, useDialogs } from '../support/data';
 
 const auth = reactive({
@@ -211,4 +212,20 @@ it('it should show the newest match when the chosen one does not exist', async (
   const page = await render({ number: 99 });
   expect(page.get('.details h2').text()).toBe('Mecz #7');
   expect(scroll).not.toHaveBeenCalled();
+});
+
+it('it should show a new match at once and keep an open dialog with its match', async () => {
+  const page = await render();
+  const newer = { ...match, id: id('9'), number: 8, map: 'Murgul Oasis' };
+  auth.matches.mockResolvedValue({ ...list, matches: [newer, ...list.matches] });
+  await page.get('.undo').trigger('click');
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.get('tbody tr').text()).toContain('#8');
+  expect(page.get('dialog').text()).toContain('Mecz #7');
+  auth.matches.mockRejectedValue(new Error());
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.get('tbody tr').text()).toContain('#8');
+  page.unmount();
 });

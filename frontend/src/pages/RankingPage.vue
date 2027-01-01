@@ -10,6 +10,7 @@ import {
   type Standing,
 } from '@pzw/shared';
 import { get } from '../api/client';
+import { useLive } from '../live';
 import { useAuth } from '../stores/auth';
 import BaseButton from '../components/base/BaseButton.vue';
 import HeroArt from '../components/shared/HeroArt.vue';
@@ -35,7 +36,7 @@ let version = 0;
 async function load() {
   const attempt = ++version;
   failed.value = false;
-  if (props.archive || !ranking.value) {
+  if (props.archive ? !history.value.length : !ranking.value) {
     status.value = props.archive ? 'Ładowanie sezonów…' : 'Ładowanie rankingu…';
   }
   try {
@@ -43,7 +44,7 @@ async function load() {
       const seasons = await get('seasons/archive', archiveSchema);
       if (attempt !== version) return;
       history.value = seasons;
-      selected.value = seasons[0]?.id ?? '';
+      if (!current.value) selected.value = seasons[0]?.id ?? '';
       status.value = seasons.length ? '' : 'Brak zakończonych sezonów.';
     } else {
       const data = auth.authenticated
@@ -54,7 +55,8 @@ async function load() {
       status.value = data.season ? '' : 'Ranking pojawi się po rozpoczęciu sezonu.';
     }
   } catch {
-    if (attempt !== version) return;
+    // A failed refresh keeps the data that is already on screen.
+    if (attempt !== version || !status.value) return;
     failed.value = true;
     status.value = props.archive
       ? 'Nie udało się pobrać historii.'
@@ -81,6 +83,8 @@ function focusSearch(event: KeyboardEvent) {
   event.preventDefault();
   field.value?.focus();
 }
+
+useLive(load);
 
 onMounted(() => window.addEventListener('keydown', focusSearch));
 

@@ -1,4 +1,5 @@
 import { exclusive } from '../../db/journal.js';
+import { announce } from '../../live.js';
 import type { ChatCommand } from '../integrations/command.js';
 import { Account, Signup, installIndexes } from '../league/models.js';
 import { accountUrl, currentRound } from './state.js';
@@ -16,6 +17,7 @@ export function handleCommand({ platform, command, userId, login, name }: ChatCo
 
     if (command === 'leave') {
       await Signup.deleteOne({ ...own, consumedAt: null });
+      announce('lobby');
       return;
     }
 
@@ -33,6 +35,7 @@ export function handleCommand({ platform, command, userId, login, name }: ChatCo
         nick: name,
         ...(account ? { playerId: account.playerId } : {}),
       });
+      announce('lobby');
     } catch (error) {
       // The same player is already on the list.
       if ((error as { code?: number }).code !== 11000) throw error;

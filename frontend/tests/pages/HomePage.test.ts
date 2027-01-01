@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import HomePage from '../../src/pages/HomePage.vue';
+import { receive } from '../support/live';
 import { stats, video } from '../support/data';
 
 const links = { Twitch: 'https://twitch.tv/test', Discord: '', YouTube: '', Liquipedia: '' };
@@ -99,5 +100,19 @@ it('it should show no links section when nothing is filled in', async () => {
   const page = await render();
   expect(page.text()).not.toContain('Linki społeczności');
   expect(page.find('.social').exists()).toBe(false);
+  page.unmount();
+});
+
+it('it should follow new results and links and keep them during an outage', async () => {
+  const page = await render();
+  answers['/api/stats'] = { ...stats, matches: 9 };
+  answers['/api/community'] = { ...links, Discord: 'https://discord.gg/test' };
+  receive('changed', 'league');
+  await flushPromises();
+  answers = {};
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.findAll('.tile b')[1]!.text()).toBe('9');
+  expect(page.findAll('.social a')).toHaveLength(2);
   page.unmount();
 });

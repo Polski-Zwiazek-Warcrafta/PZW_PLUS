@@ -1,4 +1,5 @@
 import type { ChatStatus } from '@pzw/shared';
+import { announce } from '../../live.js';
 import { readCommand, type ChatCommand } from './command.js';
 
 const address = 'wss://irc-ws.chat.twitch.tv:443';
@@ -56,6 +57,11 @@ export function createChat(open: (url: string) => Socket = (url) => new WebSocke
 
   const seen = new Set<string>();
 
+  function setStatus(next: ChatStatus) {
+    if (next !== status) announce('lobby');
+    status = next;
+  }
+
   function stop() {
     clearTimeout(retry);
     clearTimeout(watchdog);
@@ -67,7 +73,7 @@ export function createChat(open: (url: string) => Socket = (url) => new WebSocke
 
   function reconnect() {
     stop();
-    status = 'connecting';
+    setStatus('connecting');
     retry = setTimeout(start, Math.min(longestDelay, 1000 * 2 ** failures++));
   }
 
@@ -84,7 +90,7 @@ export function createChat(open: (url: string) => Socket = (url) => new WebSocke
     if (message?.command === 'ROOMSTATE') {
       clearTimeout(joining);
       failures = 0;
-      status = 'connected';
+      setStatus('connected');
     }
     const command = parseCommand(line);
     if (!command) return;
@@ -109,7 +115,7 @@ export function createChat(open: (url: string) => Socket = (url) => new WebSocke
       return;
     }
     socket = current;
-    status = 'connecting';
+    setStatus('connecting');
     keepAlive();
 
     current.addEventListener('open', () => {
@@ -119,7 +125,7 @@ export function createChat(open: (url: string) => Socket = (url) => new WebSocke
       current.send('JOIN #' + channel);
 
       joining = setTimeout(() => {
-        status = 'missing';
+        setStatus('missing');
       }, joinTimeout);
     });
 
@@ -154,7 +160,7 @@ export function createChat(open: (url: string) => Socket = (url) => new WebSocke
     disconnect() {
       stop();
       channel = '';
-      status = 'off';
+      setStatus('off');
     },
   };
 }

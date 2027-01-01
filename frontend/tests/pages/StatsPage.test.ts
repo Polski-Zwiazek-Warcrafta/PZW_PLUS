@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import StatsPage from '../../src/pages/StatsPage.vue';
+import { receive } from '../support/live';
 import { useAuth } from '../../src/stores/auth';
 import { stats } from '../support/data';
 
@@ -111,5 +112,23 @@ it('it should retry a failed request', async () => {
   await flushPromises();
   expect(page.find('[role=alert]').exists()).toBe(false);
   expect(page.find('.maps').exists()).toBe(true);
+  page.unmount();
+});
+
+it('it should follow new results and keep the last ones during an outage', async () => {
+  const page = await render();
+
+  answer = () => Response.json({ ...stats, matches: 5 });
+
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.get('header p').text()).toContain('5 meczów');
+
+  answer = () => new Response(null, { status: 503 });
+
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.get('header p').text()).toContain('5 meczów');
+  expect(page.find('[role=alert]').exists()).toBe(false);
   page.unmount();
 });

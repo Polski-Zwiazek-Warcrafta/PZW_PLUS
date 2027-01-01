@@ -9,9 +9,9 @@ import {
   type Side,
 } from '@pzw/shared';
 import { get } from '../api/client';
+import { watchLive } from '../live';
 import { useAuth } from './auth';
 
-const refreshInterval = 3000;
 const messages: Record<string, string> = {
   no_finals: 'Finały nie są już otwarte. Widok został odświeżony.',
   no_teams: 'Najpierw ułóż drużyny.',
@@ -30,10 +30,16 @@ export const useFinals = defineStore('finals', () => {
   const error = ref('');
   let active = false;
   let version = 0;
-  let timer: ReturnType<typeof setInterval> | undefined;
+  // A change announced while an own one is being saved is read right after it.
+  let missed = false;
+  let stop: (() => void) | undefined;
 
   async function load() {
-    if (pending.value) return;
+    if (pending.value) {
+      missed = true;
+      return;
+    }
+    missed = false;
     const current = ++version;
     try {
       const data = auth.authenticated
@@ -65,7 +71,7 @@ export const useFinals = defineStore('finals', () => {
     } finally {
       pending.value = false;
     }
-    if (reason) void load();
+    if (reason || missed) void load();
     return reason;
   }
 
@@ -84,16 +90,13 @@ export const useFinals = defineStore('finals', () => {
     active = true;
     error.value = '';
     void load();
-    clearInterval(timer);
-
-    timer = setInterval(() => {
-      if (!document.hidden) void load();
-    }, refreshInterval);
+    stop?.();
+    stop = watchLive(load);
   }
 
   function disconnect() {
     active = false;
-    clearInterval(timer);
+    stop?.();
   }
 
   return {

@@ -12,11 +12,14 @@ const youtube = vi.hoisted(() => ({
   disconnect: vi.fn(),
   since: vi.fn(),
 }));
+const live = vi.hoisted(() => ({ closeLive: vi.fn() }));
 const db = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }));
 
 vi.mock('../src/config.js', () => ({
   loadConfig: () => ({ port: 3000, uri: 'mongodb://localhost/test', options: {}, youtubeKey: 'k' }),
 }));
+
+vi.mock('../src/live.js', () => live);
 
 vi.mock('../src/app.js', () => ({ createApp: () => server }));
 
@@ -64,6 +67,7 @@ it('it should start the local API, join the saved chat and cancel pending databa
     expect(db.connect).toHaveBeenCalledTimes(3);
     expect(db.disconnect).toHaveBeenCalledOnce();
     expect(server.close).toHaveBeenCalledOnce();
+    expect(live.closeLive).toHaveBeenCalledOnce();
     expect(chat.disconnect).toHaveBeenCalledOnce();
     expect(youtube.disconnect).toHaveBeenCalledOnce();
   } finally {

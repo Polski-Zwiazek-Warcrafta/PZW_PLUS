@@ -22,6 +22,7 @@ import {
 import express from 'express';
 import { createServer } from 'node:http';
 import { healthRouter } from './modules/health/router.js';
+import { announce, openLive, topicOf } from './live.js';
 import { handleError } from './middleware/error.js';
 
 export function createApp(
@@ -62,6 +63,16 @@ export function createApp(
     res.status(409).json({ error: 'listening' });
   });
 
+  app.use('/api/admin', (req, res, next) => {
+    const topic = topicOf(req.path);
+    if (!['GET', 'HEAD'].includes(req.method)) {
+      res.on('finish', () => {
+        if (res.statusCode < 400) announce(topic);
+      });
+    }
+    next();
+  });
+
   app.use('/api/lobby', publicLobbyRouter(isDatabaseReady));
   app.use('/api/admin/lobby', lobbyRouter(isDatabaseReady));
   app.use('/api/admin/players', playersRouter(isDatabaseReady));
@@ -86,5 +97,7 @@ export function createApp(
   });
 
   app.use(handleError);
-  return createServer(app);
+  const server = createServer(app);
+  openLive(server);
+  return server;
 }

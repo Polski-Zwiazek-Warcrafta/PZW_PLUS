@@ -7,6 +7,7 @@ import {
   type Side,
 } from '@pzw/shared';
 import { get } from '../api/client';
+import { useLive } from '../live';
 import { useAuth } from '../stores/auth';
 import { decimal, moment, pad, plural, signed } from '../text';
 import BaseButton from '../components/base/BaseButton.vue';
@@ -74,6 +75,8 @@ async function load() {
       ? await auth.matches()
       : await get('matches', publicMatchListSchema);
     if (attempt !== version) return;
+    // An open dialog must stay with its match when a newer one appears.
+    if (undoing.value || removing.value || winner.value) selected.value ||= match.value?.id ?? '';
     data.value = result;
     if (!selected.value) await open();
   } catch {
@@ -102,6 +105,8 @@ watch(
     void open();
   },
 );
+
+useLive(load);
 
 function close() {
   if (busy.value) return;

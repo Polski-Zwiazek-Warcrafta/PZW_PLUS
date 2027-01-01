@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useAuth } from '../../src/stores/auth';
 import { useFinals } from '../../src/stores/finals';
 import { finals, id } from '../support/data';
+import { receive } from '../support/live';
 
 const request = vi.fn<(path: string, options: RequestInit) => Promise<Response>>();
 
@@ -85,14 +86,17 @@ it('it should save one change at a time', async () => {
   expect(request).toHaveBeenCalledOnce();
 });
 
-it('it should refresh while open, keep old results offline and drop them after logout', async () => {
+it('it should refresh after changes, keep old results offline and drop them after logout', async () => {
   vi.useFakeTimers();
   signIn();
   const store = useFinals();
   store.connect();
   await vi.advanceTimersByTimeAsync(0);
   request.mockRejectedValueOnce(new Error());
-  await vi.advanceTimersByTimeAsync(3000);
+  receive('changed', 'lobby');
+  expect(request).toHaveBeenCalledOnce();
+  receive('changed', 'league');
+  await vi.advanceTimersByTimeAsync(0);
   expect(store.failed).toBe(true);
   expect(store.state).toEqual(finals);
   useAuth().session = null;
@@ -100,6 +104,21 @@ it('it should refresh while open, keep old results offline and drop them after l
   expect(store.state).not.toHaveProperty('candidates');
   store.disconnect();
   const calls = request.mock.calls.length;
+  receive('changed', 'league');
   await vi.advanceTimersByTimeAsync(9000);
   expect(request).toHaveBeenCalledTimes(calls);
+});
+
+it('it should read a change announced during an own save right after it', async () => {
+  signIn();
+  const store = useFinals();
+  store.connect();
+  await flushPromises();
+  const saving = store.setWinner(id('b'), 'A');
+  receive('changed', 'league');
+  expect(request).toHaveBeenCalledTimes(2);
+  await saving;
+  await flushPromises();
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(request.mock.calls[2]![1].method ?? 'GET').toBe('GET');
 });

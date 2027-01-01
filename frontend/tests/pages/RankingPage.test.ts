@@ -3,6 +3,7 @@ import { createPinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createMemoryHistory, type Router } from 'vue-router';
 import RankingPage from '../../src/pages/RankingPage.vue';
+import { receive } from '../support/live';
 import { makeRouter } from '../../src/router';
 import { useAuth } from '../../src/stores/auth';
 import { player, standing, useDialogs } from '../support/data';
@@ -146,4 +147,38 @@ it('it should show an empty archive without players', async () => {
   expect(page.text()).toContain('Brak zakończonych sezonów.');
   expect(page.find('table').exists()).toBe(false);
   page.unmount();
+});
+
+it('it should follow new results without losing the table, the search or the open season', async () => {
+  const page = await render();
+  await page.get('.search input').setValue('rez');
+
+  answer = () => Response.json({ ...ranking, rows: [{ ...second, place: 1, points: 77 }] });
+
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.get('tbody tr').text()).toContain('77');
+
+  answer = () => new Response(null, { status: 503 });
+
+  receive('changed', 'league');
+  await flushPromises();
+  expect(page.get('tbody tr').text()).toContain('77');
+  expect(page.find('[role=alert]').exists()).toBe(false);
+  page.unmount();
+
+  const older = { ...archive[0]!, id: '2', name: 'Autumn' };
+
+  answer = () => Response.json([archive[0], older]);
+
+  const history = await render({ archive: true });
+  await history.get('select').setValue('2');
+
+  answer = () => Response.json([{ ...older, id: '3', name: 'Spring' }, archive[0], older]);
+
+  receive('changed', 'league');
+  await flushPromises();
+  expect(history.findAll('option')).toHaveLength(3);
+  expect(history.get('select').element.value).toBe('2');
+  history.unmount();
 });

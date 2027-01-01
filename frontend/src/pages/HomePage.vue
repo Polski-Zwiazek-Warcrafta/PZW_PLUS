@@ -9,6 +9,7 @@ import {
   type Video,
 } from '@pzw/shared';
 import { get } from '../api/client';
+import { useLive } from '../live';
 import HeroArt from '../components/shared/HeroArt.vue';
 import SocialLinks from '../components/shared/SocialLinks.vue';
 import VideoCard from '../components/shared/VideoCard.vue';
@@ -25,7 +26,7 @@ async function loadStats() {
     // Between seasons the page shows the totals of all seasons.
     stats.value = current.season ? current : await get('stats?scope=all', statsSchema);
   } catch {
-    stats.value = undefined;
+    // A failed refresh keeps the last numbers.
   }
 }
 
@@ -41,9 +42,14 @@ async function loadLinks() {
   try {
     links.value = await get('community', settingsSchema.shape.links);
   } catch {
-    links.value = undefined;
+    // The same applies to the links.
   }
 }
+
+useLive(() => {
+  void loadStats();
+  void loadLinks();
+});
 
 onMounted(() => {
   void loadStats();

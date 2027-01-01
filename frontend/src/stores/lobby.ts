@@ -13,9 +13,9 @@ import {
   type SignupInput,
 } from '@pzw/shared';
 import { get } from '../api/client';
+import { watchLive } from '../live';
 import { useAuth } from './auth';
 
-const refreshInterval = 3000;
 const messages: Record<string, string> = {
   conflict: 'Lista zmieniła się w międzyczasie. Sprawdź ją i spróbuj ponownie.',
   listening: 'Najpierw zakończ zapisy.',
@@ -48,7 +48,9 @@ export const useLobby = defineStore('lobby', () => {
   const error = ref('');
   const active = ref(false);
   let version = 0;
-  let timer: ReturnType<typeof setInterval> | undefined;
+  // A change announced while an own one is being saved is read right after it.
+  let missed = false;
+  let stop: (() => void) | undefined;
 
   // The panel is locked only on the lobby page, so the way back to it is never blocked.
   const locked = computed(
@@ -68,7 +70,11 @@ export const useLobby = defineStore('lobby', () => {
   }
 
   async function load() {
-    if (pending.value) return;
+    if (pending.value) {
+      missed = true;
+      return;
+    }
+    missed = false;
     const current = ++version;
     try {
       const data = await fetchLobby();
@@ -96,7 +102,7 @@ export const useLobby = defineStore('lobby', () => {
       return false;
     } finally {
       pending.value = false;
-      if (error.value) void load();
+      if (error.value || missed) void load();
     }
   }
 
@@ -126,16 +132,13 @@ export const useLobby = defineStore('lobby', () => {
     active.value = true;
     error.value = '';
     void load();
-    clearInterval(timer);
-
-    timer = setInterval(() => {
-      if (!document.hidden) void load();
-    }, refreshInterval);
+    stop?.();
+    stop = watchLive(load, ['lobby', 'league']);
   }
 
   function disconnect() {
     active.value = false;
-    clearInterval(timer);
+    stop?.();
   }
 
   return {

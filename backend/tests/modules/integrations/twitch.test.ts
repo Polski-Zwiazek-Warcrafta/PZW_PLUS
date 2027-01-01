@@ -2,6 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatCommand } from '../../../src/modules/integrations/command.js';
 import { createChat, parseCommand, parseLine } from '../../../src/modules/integrations/twitch.js';
 
+const announce = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../src/live.js', () => ({ announce }));
+
 const line =
   '@display-name=Kobold91;id=m1;user-id=77 :kobold91!kobold91@kobold91.tmi.twitch.tv PRIVMSG #pzw :!join';
 
@@ -178,4 +182,15 @@ it('it should keep trying when a connection cannot be opened', () => {
   vi.advanceTimersByTime(3000);
   expect(open).toHaveBeenCalledTimes(3);
   broken.disconnect();
+});
+
+it('it should announce every new state of the connection once', () => {
+  announce.mockClear();
+  join();
+  expect(announce).toHaveBeenCalledTimes(2);
+  sockets[0]!.emit('message', '@room-id=5 :tmi.twitch.tv ROOMSTATE #pzw\r\n');
+  expect(announce).toHaveBeenCalledTimes(2);
+  sockets[0]!.emit('close');
+  expect(announce).toHaveBeenCalledTimes(3);
+  expect(announce).toHaveBeenLastCalledWith('lobby');
 });

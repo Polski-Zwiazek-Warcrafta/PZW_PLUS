@@ -1,9 +1,16 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { Account, Change, Round, Signup } from '../../../src/modules/league/models.js';
 import { handleCommand } from '../../../src/modules/lobby/chat.js';
 import { Player, Season } from '../../../src/modules/seasons/router.js';
 import { createPlayers, createSeason, signUp, useApi } from '../../support/api.js';
 import { clearMemory } from '../../support/memory.js';
+
+const announce = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../src/live.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  announce,
+}));
 
 const { admin, change, connection, visit } = useApi();
 const input = { nick: 'Kobold91', race: 'Orki', mmr: 1000, deviation: 200 } as const;
@@ -256,4 +263,19 @@ it('it should refuse links to unknown or already recognised players', async () =
   await Round.updateOne({}, { $set: { closedAt: new Date() } });
   await change('/signups/' + signup.id + '/link', 'PUT', body);
   expect((await admin(path, 'PUT', body)).status).toBe(409);
+});
+
+it('it should announce saved changes with their reach, but no reads or refusals', async () => {
+  const signup = await chatSignup();
+  announce.mockClear();
+  await admin('/lobby');
+  expect((await admin('/lobby/lobbies/' + 'a'.repeat(24), 'DELETE')).status).toBe(404);
+  expect(announce).not.toHaveBeenCalled();
+  await change('/signups/' + signup.id + '/player', 'PUT', input);
+
+  await vi.waitFor(() => expect(announce).toHaveBeenCalledExactlyOnceWith('league'));
+
+  await change('/start');
+
+  await vi.waitFor(() => expect(announce).toHaveBeenLastCalledWith('lobby'));
 });

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useAuth } from '../../src/stores/auth';
 import { useLobby } from '../../src/stores/lobby';
+import { receive } from '../support/live';
 
 const signup = {
   id: 'a'.repeat(24),
@@ -73,13 +74,17 @@ it('it should lock the panel only while the streamer watches open signups', asyn
   expect(store.locked).toBe(false);
 });
 
-it('it should refresh the visible list periodically and stop after leaving', async () => {
+it('it should refresh the list after every change at once and stop after leaving', async () => {
   vi.useFakeTimers();
   const store = useLobby();
   store.connect();
   await vi.advanceTimersByTimeAsync(6000);
+  expect(fetch).toHaveBeenCalledOnce();
+  receive('changed', 'lobby');
+  receive('changed', 'league');
   expect(fetch).toHaveBeenCalledTimes(3);
   store.disconnect();
+  receive('changed', 'lobby');
   await vi.advanceTimersByTimeAsync(9000);
   expect(fetch).toHaveBeenCalledTimes(3);
 });
@@ -214,4 +219,19 @@ it('it should save quick selections one after another', async () => {
       .mock.calls.slice(1)
       .map(([, options]) => JSON.parse(String(options?.body)).playerId),
   ).toEqual(players);
+});
+
+it('it should read a change announced during an own save right after it', async () => {
+  await useAuth().restore();
+  const store = useLobby();
+  store.connect();
+  await flushPromises();
+  vi.mocked(fetch).mockClear();
+  const saving = store.start();
+  receive('changed', 'lobby');
+  expect(fetch).toHaveBeenCalledOnce();
+  await saving;
+  await flushPromises();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(fetch).mock.lastCall![0]).toBe('/api/admin/lobby');
 });

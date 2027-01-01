@@ -565,3 +565,8 @@ export const videoSchema = z.object({
   date: z.string(),
 });
 export type Video = z.infer<typeof videoSchema>;
+
+/** Where open pages listen for changes. */
+export const livePath = '/api/live';
+// "lobby" touches only signups and lobbies, "league" means that any other view may be out of date.
+export type LiveTopic = 'lobby' | 'league';

@@ -2,6 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatCommand } from '../../../src/modules/integrations/command.js';
 import { createYoutubeChat, parseMessage } from '../../../src/modules/integrations/youtube.js';
 
+const announce = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../src/live.js', () => ({ announce }));
+
 const channelId = 'UC' + 'a'.repeat(22);
 const opened = new Date('2027-01-01T20:00:00Z');
 const load = vi.fn<(url: string, options: RequestInit) => Promise<Response>>();
@@ -304,4 +308,16 @@ it('it should refresh an old state on demand, but not during signups', async () 
   await chat.check();
   await wait();
   expect(calls('videos')).toHaveLength(2);
+});
+
+it('it should announce a new state of the chat, but not every reading', async () => {
+  announce.mockClear();
+  await listen();
+  expect(announce).toHaveBeenCalledExactlyOnceWith('lobby');
+  await wait(30_000);
+  expect(announce).toHaveBeenCalledOnce();
+  replies.messages = refuse(403, 'quotaExceeded');
+  await wait(10_000);
+  expect(chat.status()).toBe('quota');
+  expect(announce).toHaveBeenCalledTimes(2);
 });

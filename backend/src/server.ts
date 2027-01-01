@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { closeLive } from './live.js';
 import { ownerId } from './modules/auth/router.js';
 import { resumeChat } from './modules/integrations/router.js';
 import { chat } from './modules/integrations/twitch.js';
@@ -33,6 +34,7 @@ async function stop() {
   chat.disconnect();
   youtubeChat.disconnect();
   server.close();
+  closeLive();
   await mongoose.disconnect();
 }
 

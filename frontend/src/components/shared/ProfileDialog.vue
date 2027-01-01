@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { profileSchema, type Profile } from '@pzw/shared';
 import { get } from '../../api/client';
+import { useLive } from '../../live';
 import { decimal, plural, signed } from '../../text';
 import BaseButton from '../base/BaseButton.vue';
 import BaseDialog from '../base/BaseDialog.vue';
@@ -33,11 +34,13 @@ async function load() {
   try {
     profile.value = await get('ranking/players/' + props.id, profileSchema);
   } catch {
-    failed.value = true;
+    failed.value = !profile.value;
   }
 }
 
 onMounted(load);
+
+useLive(load);
 </script>
 <template>
   <BaseDialog class="panel-dialog profile-dialog" :title="nick" @close="$emit('close')">

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { statsSchema, type Stats, type StatsScope } from '@pzw/shared';
 import { get } from '../api/client';
+import { useLive } from '../live';
 import { useAuth } from '../stores/auth';
 import { plural } from '../text';
 import BaseButton from '../components/base/BaseButton.vue';
@@ -21,7 +22,7 @@ async function load() {
     const data = await get('stats?scope=' + scope.value, statsSchema);
     if (attempt === version) stats.value = data;
   } catch {
-    if (attempt === version) failed.value = true;
+    if (attempt === version) failed.value = !stats.value;
   }
 }
 
@@ -33,6 +34,8 @@ watch(
   },
   { immediate: true },
 );
+
+useLive(load);
 
 const empty = computed(() => scope.value === 'season' && !stats.value?.season);
 const mostMatches = computed(() => stats.value?.maps[0]?.matches ?? 1);

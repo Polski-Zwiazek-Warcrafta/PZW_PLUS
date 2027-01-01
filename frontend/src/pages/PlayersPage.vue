@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import type { AdminPlayer } from '@pzw/shared';
 import { seasonName } from '../api/client';
+import { useLive } from '../live';
 import { useAuth } from '../stores/auth';
 import { decimal, platforms, plural } from '../text';
 import BaseButton from '../components/base/BaseButton.vue';
@@ -48,6 +49,8 @@ async function load() {
     failed.value = true;
   }
 }
+
+useLive(load);
 
 onMounted(async () => {
   void load();

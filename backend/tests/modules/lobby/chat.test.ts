@@ -1,8 +1,15 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { Account, Round, Signup } from '../../../src/modules/league/models.js';
 import { handleCommand } from '../../../src/modules/lobby/chat.js';
 import { createPlayers, createSeason, signUp, useApi } from '../../support/api.js';
 import { clearMemory } from '../../support/memory.js';
+
+const announce = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../src/live.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  announce,
+}));
 
 const { admin, change } = useApi();
 const kobold = { userId: '77', login: 'kobold91', name: 'Kobold91' };
@@ -116,4 +123,16 @@ it('it should keep both platforms in one queue and never mix their accounts', as
 
   await say('leave', kobold, 'youtube');
   expect(await list()).toHaveLength(1);
+});
+
+it('it should tell open pages only about commands that changed the list', async () => {
+  await say('join');
+  await change('/start');
+  announce.mockClear();
+  await say('join');
+  expect(announce).toHaveBeenCalledExactlyOnceWith('lobby');
+  await say('join');
+  expect(announce).toHaveBeenCalledOnce();
+  await say('leave');
+  expect(announce).toHaveBeenCalledTimes(2);
 });

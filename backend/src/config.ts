@@ -13,10 +13,16 @@ export function getConfig(env: NodeJS.ProcessEnv) {
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Niepoprawny PORT');
 
+  const admin = { login: required('ADMIN_LOGIN'), password: required('ADMIN_PASS') };
+  const production = env.NODE_ENV === 'production';
+  if (production && (admin.password.length < 12 || admin.password === admin.login)) {
+    throw new Error('ADMIN_PASS musi mieć co najmniej 12 znaków i różnić się od loginu');
+  }
+
   return {
     port,
     uri: 'mongodb://' + host,
-    secureCookies: env.NODE_ENV === 'production',
+    secureCookies: production,
     options: {
       dbName: required('DB_NAME'),
       authSource: required('DB_NAME'),
@@ -28,7 +34,9 @@ export function getConfig(env: NodeJS.ProcessEnv) {
     },
     // Optional. Without it only the YouTube chat stays off.
     youtubeKey: env.YOUTUBE_API_KEY?.trim() ?? '',
-    admin: { login: required('ADMIN_LOGIN'), password: required('ADMIN_PASS') },
+    admin,
+    // Set by the bundle, which serves the page and the API from one process.
+    site: env.SITE_DIR,
   };
 }
 

@@ -20,7 +20,17 @@ W katalogu głównym wybierz Node przez `nvm use 24.22.3`. Przy pierwszej instal
 
 W głównym pliku `.env` ustaw `ADMIN_LOGIN` i `ADMIN_PASS`. Serwer wymaga obu wartości. Jedno konto superadministratora korzysta z konfiguracji serwera. Zmiana danych wymaga ponownego uruchomienia backendu.
 
-W lewym menu wybierz „Zaloguj jako streamer”. Po zalogowaniu otworzą się Sezony. Sesja trwa do 8 godzin. Serwer przechowuje sesje w pamięci jednego procesu, więc restart API je kończy. Pinia przechowuje token w pamięci strony. Ciasteczko HttpOnly z SameSite=Strict pozwala odtworzyć sesję po odświeżeniu. W produkcji ustaw `NODE_ENV=production` i udostępniaj aplikację oraz API pod jednym adresem HTTPS. Limit to pięć nieudanych prób na minutę na adres widziany przez API. Przy wdrożeniu sprawdź konfigurację reverse proxy.
+W lewym menu wybierz „Zaloguj jako streamer”. Po zalogowaniu otworzą się Sezony. Sesja trwa do 8 godzin. Serwer przechowuje sesje w pamięci jednego procesu, więc restart API je kończy. Pinia przechowuje token w pamięci strony. Ciasteczko HttpOnly z SameSite=Strict pozwala odtworzyć sesję po odświeżeniu. W produkcji ustaw `NODE_ENV=production` i hasło `ADMIN_PASS` mające co najmniej 12 znaków, inne niż login. Bez tego serwer się nie uruchomi. Błędy serwera i integracji trafiają do kolekcji `errors` w bazie na 90 dni, bez haseł, kluczy i treści żądań. Udostępniaj aplikację oraz API pod jednym adresem HTTPS. Limit to pięć nieudanych prób na minutę na adres widziany przez API. Przy wdrożeniu sprawdź konfigurację reverse proxy.
+
+## Wdrożenie
+
+Strona działa pod `https://2fejs.com` na MyDevil (domena typu nodejs, Node.js 24, jeden proces, wymuszone HTTPS). Jeden proces jest konieczny, bo sesje i kolejka zapisów są w jego pamięci. Ustawienia są w pliku `public_nodejs/.env` na serwerze.
+
+1. `npm run bundle` tworzy katalog `dist/` z serwerem w jednym pliku i gotową stroną.
+2. Skopiuj zawartość `dist/` do `~/domains/2fejs.com/public_nodejs`. Nie usuwaj tam pliku `.env`.
+3. Na serwerze uruchom `devil www restart 2fejs.com`. Restart wylogowuje streamera.
+
+Lokalny `npm run dev` korzysta z bazy podanej w lokalnym `.env`. Nie uruchamiaj go na bazie produkcyjnej, bo oba serwery czytałyby czat i zapisywały zmiany jednocześnie.
 
 ## Kontrola projektu
 

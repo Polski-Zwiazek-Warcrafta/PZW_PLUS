@@ -26,3 +26,20 @@ it('it should validate configuration and keep credentials out of the URI', () =>
 
   expect(() => getConfig({ ...env, DB_PASS: 'test', PORT: '0' })).toThrow('PORT');
 });
+
+it('it should refuse a short password or one equal to the login in production', () => {
+  const env = {
+    NODE_ENV: 'production',
+    DB_SERV: 'localhost',
+    DB_USER: 'demo',
+    DB_PASS: 'demo',
+    DB_NAME: 'pzw',
+    ADMIN_LOGIN: 'streamer-league',
+  };
+
+  expect(() => getConfig({ ...env, ADMIN_PASS: 'x'.repeat(11) })).toThrow('12 znaków');
+
+  expect(() => getConfig({ ...env, ADMIN_PASS: env.ADMIN_LOGIN })).toThrow('12 znaków');
+
+  expect(getConfig({ ...env, ADMIN_PASS: 'x'.repeat(12) }).secureCookies).toBe(true);
+});

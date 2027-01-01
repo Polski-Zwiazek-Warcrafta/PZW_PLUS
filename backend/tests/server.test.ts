@@ -13,6 +13,7 @@ const youtube = vi.hoisted(() => ({
   since: vi.fn(),
 }));
 const live = vi.hoisted(() => ({ closeLive: vi.fn() }));
+const logError = vi.hoisted(() => vi.fn());
 const db = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }));
 
 vi.mock('../src/config.js', () => ({
@@ -20,6 +21,8 @@ vi.mock('../src/config.js', () => ({
 }));
 
 vi.mock('../src/live.js', () => live);
+
+vi.mock('../src/log.js', () => ({ logError }));
 
 vi.mock('../src/app.js', () => ({ createApp: () => server }));
 
@@ -37,7 +40,7 @@ vi.mock('../src/modules/lobby/chat.js', () => ({ handleCommand: chat.handle }));
 
 vi.mock('mongoose', () => ({ default: db }));
 
-it('it should start the local API, join the saved chat and cancel pending database retries on shutdown', async () => {
+it('it should start the local API, save a fatal error, join the saved chat and cancel pending database retries on shutdown', async () => {
   vi.useFakeTimers();
 
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -62,6 +65,11 @@ it('it should start the local API, join the saved chat and cancel pending databa
     const stop = signals.mock.calls.find(
       ([event]) => event === 'SIGTERM',
     )![1] as () => Promise<void>;
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+    const fail = signals.mock.calls.find(([event]) => event === 'uncaughtException')![1];
+    await fail(new Error('fatal'));
+    expect(logError).toHaveBeenCalledWith('server', new Error('fatal'));
+    expect(exit).toHaveBeenCalledWith(1);
     await stop();
     await vi.advanceTimersByTimeAsync(30000);
     expect(db.connect).toHaveBeenCalledTimes(3);
@@ -72,7 +80,8 @@ it('it should start the local API, join the saved chat and cancel pending databa
     expect(youtube.disconnect).toHaveBeenCalledOnce();
   } finally {
     for (const [event, listener] of signals.mock.calls) {
-      if (event === 'SIGINT' || event === 'SIGTERM') process.off(event, listener);
+      if (['SIGINT', 'SIGTERM', 'uncaughtException'].includes(String(event)))
+        process.off(event, listener);
     }
     vi.restoreAllMocks();
     vi.useRealTimers();

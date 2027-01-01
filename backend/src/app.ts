@@ -24,26 +24,40 @@ import { createServer } from 'node:http';
 import { healthRouter } from './modules/health/router.js';
 import { announce, openLive, topicOf } from './live.js';
 import { handleError } from './middleware/error.js';
+import { siteRouter } from './site.js';
 
 export function createApp(
   isDatabaseReady: () => boolean,
   admin?: Credentials,
   secureCookies = false,
   isListening: () => Promise<boolean> = signupsOpen,
+  site?: string,
 ) {
   const app = express();
   app.disable('x-powered-by');
 
+  // The proxy on the same machine passes the real address, which the login limit depends on.
+  // Passenger connects through a local socket file, which has no address at all.
+  app.set('trust proxy', (address?: string) => !address || /^(::ffff:)?127\.|^::1$/.test(address));
+
   app.use((_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
+    res.set({
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      ...(secureCookies ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
+    });
     next();
   });
 
+  app.use('/api', healthRouter(isDatabaseReady));
+  app.use('/api/auth', express.json({ limit: '10kb' }));
+  app.use('/api', authRouter(admin, secureCookies));
+  // Larger bodies are read only after the session was checked.
   app.use('/api/admin/maps', express.json({ limit: '1mb' }));
   app.use('/api/admin/settings', express.json({ limit: '6mb' }));
   app.use(express.json({ limit: '100kb' }));
-  app.use('/api', healthRouter(isDatabaseReady));
-  app.use('/api', authRouter(admin, secureCookies));
 
   app.get('/api/community', async (_req, res) => {
     if (!isDatabaseReady()) {
@@ -91,6 +105,8 @@ export function createApp(
   app.use('/api/admin/settings', settingsRouter(isDatabaseReady));
   app.use('/api/admin/maps', mapsRouter(isDatabaseReady));
   app.use('/api/admin/seasons', seasonRouter(isDatabaseReady));
+
+  if (site) app.use(siteRouter(site));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

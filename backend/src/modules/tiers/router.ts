@@ -33,7 +33,7 @@ export function tiersRouter(ready: () => boolean, schema: { parse: (value: unkno
     const [season, settings, players] = await Promise.all([
       Season.findOne({ phase: { $in: ['league', 'finals'] } }, 'name'),
       readSettings(),
-      Player.find({}, 'nick race mmr'),
+      Player.find({ archivedAt: null }, 'nick race mmr'),
     ]);
     const rows = players.map((p) => ({ id: p.id, nick: p.nick, race: p.race, mmr: p.mmr }));
     res.json(

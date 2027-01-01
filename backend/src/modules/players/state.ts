@@ -7,7 +7,15 @@ import {
 } from '@pzw/shared';
 import { commit, drop, put, type Write } from '../../db/journal.js';
 import { Refusal } from '../../middleware/change.js';
-import { Account, Change, Lobby, Reservation, Round, Signup } from '../league/models.js';
+import {
+  Account,
+  Change,
+  Lobby,
+  Reservation,
+  Round,
+  Signup,
+  Tournament,
+} from '../league/models.js';
 import { Match, Player, Season } from '../seasons/router.js';
 
 type PlayerDoc = InstanceType<typeof Player>;
@@ -95,8 +103,41 @@ export async function unlinkAccount(playerId: string, accountId: string) {
   await commit(writes);
 }
 
+/**
+ * Removes a player who has no match in the running season. Earlier seasons keep their name. The chat
+ * accounts are released, so the next !join from them is a new signup.
+ */
+export async function removePlayer(playerId: string) {
+  const player = await Player.findOne({ _id: playerId, archivedAt: null });
+  if (!player) throw new Refusal(404, 'missing_player');
+  if (await Reservation.findOne({ playerId })) throw new Refusal(409, 'taken');
+
+  const season = await Season.findOne({ phase: { $in: ['league', 'finals'] } });
+  if (season) {
+    const seasonId = season._id;
+    // A match without a result still has this player in its squad.
+    if (await Match.findOne({ seasonId, 'players.playerId': player._id }, '_id')) {
+      throw new Refusal(409, 'has_matches');
+    }
+    const tournament = await Tournament.findOne({ seasonId });
+    if (tournament?.teams.some((team) => team.players.some((id) => String(id) === playerId))) {
+      throw new Refusal(409, 'in_finals');
+    }
+  }
+
+  const [accounts, signups] = await Promise.all([
+    Account.find({ playerId }),
+    Signup.find({ playerId, consumedAt: null }),
+  ]);
+  player.archivedAt = new Date();
+  await commit([await put(player), ...accounts.map(drop), ...signups.map(drop)]);
+}
+
 export async function readPlayers(): Promise<AdminPlayer[]> {
-  const [players, accounts] = await Promise.all([Player.find(), Account.find()]);
+  const [players, accounts] = await Promise.all([
+    Player.find({ archivedAt: null }),
+    Account.find(),
+  ]);
   const byPlayer = Map.groupBy(accounts, (row) => String(row.playerId));
   return players
     .map((p) =>

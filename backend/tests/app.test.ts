@@ -98,6 +98,7 @@ it.each([
   'GET /players',
   'POST /players',
   'PUT /players/ID',
+  'DELETE /players/ID',
   'DELETE /players/ID/accounts/ID',
   'GET /players/ID/changes',
   'GET /matches',

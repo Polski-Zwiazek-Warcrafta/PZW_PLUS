@@ -79,3 +79,21 @@ it('it should not detach accounts while signups are open', async () => {
   const path = '/players/' + 'a'.repeat(24) + '/accounts/' + 'b'.repeat(24);
   expect((await admin(path, 'DELETE')).body.error).toBe('listening');
 });
+
+it('it should remove a player for good', async () => {
+  // The name of a rank would also appear in the tier list.
+  const [player] = (await admin('/players', 'POST', { ...input, nick: 'Testowy' })).body;
+  expect((await visit('/tiers')).text).toContain('Testowy');
+  const path = '/players/' + player.id;
+  expect((await visit('/admin' + path, 'DELETE')).status).toBe(401);
+  expect((await admin('/players/x', 'DELETE')).status).toBe(400);
+  const { status, body } = await admin(path, 'DELETE');
+  expect([status, body]).toEqual([200, []]);
+  expect((await admin(path, 'DELETE')).body.error).toBe('missing_player');
+  expect((await admin(path, 'PUT', input)).status).toBe(404);
+  const season = await createSeason();
+  await Round.create({ seasonId: season._id, sequence: 1, closedAt: new Date() });
+  const signup = await admin('/lobby/signups', 'POST', { playerId: player.id });
+  expect(signup.body.error).toBe('missing_player');
+  expect((await visit('/tiers')).text).not.toContain('Testowy');
+});

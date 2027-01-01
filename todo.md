@@ -125,6 +125,7 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 
 - [x] Dodać rejestrację zawodnika w lidze niezależnie od zgłoszenia do wspólnej kolejki.
 - [x] Rasy do wyboru — Ludzie, Orki, Nieumarli, Nocne elfy i Random. Używać tych samych nazw w formularzach, tabelach i statystykach.
+- [x] Umożliwić usunięcie gracza bez meczu w obecnym sezonie, z blokadą dla osób w lobby i w finałach. Poprzednie sezony nadal pokazują jego nick i wyniki.
 - [x] Dodać listę graczy z wyszukiwaniem po nicku PZW i sortowaniem kolumn.
 - [x] W zakładce Gracze otwierać formularze „Dodaj” i „Edytuj” w dialogach. Zapisywać nick PZW, rasę, MMR i dewiację w profilu.
 - [x] Przy ręcznym dodawaniu gracza lub tworzeniu profilu z !join streamer ręcznie wybiera rasę i ustawia początkowy MMR oraz dewiację. Formularz podpowiada MMR 1000 i dewiację 180 (wartość z arkusza dla 0–20 gier). Po edycji rasy w profilu natychmiast przeliczyć liczbę i udział procentowy każdej rasy wśród wszystkich graczy oraz w aktualnym TOP N. Win ratio ras liczyć według rasy zapisanej w meczu.

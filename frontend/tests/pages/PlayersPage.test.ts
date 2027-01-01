@@ -7,6 +7,7 @@ import { id, player, useDialogs } from '../support/data';
 const auth = vi.hoisted(() => ({
   players: vi.fn(),
   savePlayer: vi.fn(),
+  removePlayer: vi.fn(),
   unlinkAccount: vi.fn(),
 }));
 
@@ -32,7 +33,7 @@ async function render() {
 it('it should list profiles and find them by nickname or account', async () => {
   const page = await render();
   expect(page.get('.page-head').text()).toContain('2 zawodników　/　Profile i konta');
-  expect(page.get('tbody tr').text()).toBe('WikingOrki1500100Twitch Edytuj');
+  expect(page.get('tbody tr').text()).toMatch(/^WikingOrki1500100Twitch Edytuj\s*Usuń$/);
   expect(page.findAll('tbody tr')[1]!.text()).toContain('—');
   await page.get('input').setValue('rez');
   expect(page.findAll('tbody tr')).toHaveLength(1);
@@ -137,4 +138,40 @@ it('it should sort every column in both directions and keep the order while sear
   expect(nicks()).toEqual(['Rezun', 'Żubr', 'Wiking']);
   await page.get('input').setValue('r');
   expect(nicks()).toEqual(['Rezun', 'Żubr']);
+});
+
+it('it should remove a player only after a confirmation', async () => {
+  auth.removePlayer.mockReset().mockResolvedValue([other]);
+  const page = await render();
+  await page.get('.remove').trigger('click');
+  expect(page.get('dialog').text()).toContain('Wiking');
+  expect(page.get('dialog').text()).toContain('poprzednich sezonów');
+  expect(auth.removePlayer).not.toHaveBeenCalled();
+  void page.findAll('dialog .actions button')[1]!.trigger('click');
+  void page.findAll('dialog .actions button')[1]!.trigger('click');
+  await flushPromises();
+  expect(auth.removePlayer).toHaveBeenCalledExactlyOnceWith(player.id);
+  expect(page.find('dialog').exists()).toBe(false);
+  expect(page.findAll('tbody tr')).toHaveLength(1);
+  expect(page.get('[role=status]').text()).toContain('Gracz usunięty');
+  page.unmount();
+});
+
+it.each([
+  ['has_matches', 'Najpierw usuń je w zakładce Mecze'],
+  ['taken', 'jest teraz w lobby'],
+  ['in_finals', 'w drużynie finałowej'],
+  ['listening', 'Najpierw zakończ zapisy'],
+  ['Unavailable', 'Nie udało się usunąć gracza'],
+])('it should explain why a player was not removed: %s', async (reason, copy) => {
+  auth.removePlayer.mockReset().mockRejectedValue(new Error(reason));
+  const page = await render();
+  await page.get('.remove').trigger('click');
+  await page.findAll('dialog .actions button')[1]!.trigger('click');
+  await flushPromises();
+  expect(page.get('dialog [role=alert]').text()).toContain(copy);
+  expect(page.findAll('tbody tr')).toHaveLength(2);
+  await page.findAll('dialog .actions button')[0]!.trigger('click');
+  expect(page.find('dialog').exists()).toBe(false);
+  page.unmount();
 });

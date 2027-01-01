@@ -3,7 +3,7 @@ import { playerInputSchema, type PlayerInput } from '@pzw/shared';
 import { commit, put } from '../../db/journal.js';
 import { Refusal, requireId, requireReady, respond } from '../../middleware/change.js';
 import { Player } from '../seasons/router.js';
-import { editPlayer, readChanges, readPlayers, unlinkAccount } from './state.js';
+import { editPlayer, readChanges, readPlayers, removePlayer, unlinkAccount } from './state.js';
 
 function parse(body: unknown): PlayerInput {
   const parsed = playerInputSchema.safeParse(body);
@@ -34,12 +34,16 @@ export function playersRouter(ready: () => boolean) {
       res,
       async () => {
         const input = parse(req.body);
-        const player = await Player.findById(req.params.id);
+        const player = await Player.findOne({ _id: req.params.id, archivedAt: null });
         if (!player) throw new Refusal(404, 'missing_player');
         await commit(await editPlayer(player, input, res.locals.ownerId));
       },
       readPlayers,
     ),
+  );
+
+  router.delete('/:id', requireId, (req, res) =>
+    respond(res, () => removePlayer(String(req.params.id)), readPlayers),
   );
 
   router.delete('/:id/accounts/:account', requireId, (req, res) =>

@@ -7,6 +7,7 @@ import { useAuth } from '../stores/auth';
 import { decimal, platforms, plural } from '../text';
 import BaseButton from '../components/base/BaseButton.vue';
 import BaseTable from '../components/base/BaseTable.vue';
+import ConfirmDialog from '../components/shared/ConfirmDialog.vue';
 import PageHead from '../components/shared/PageHead.vue';
 import PlayerEditor from '../components/shared/PlayerEditor.vue';
 import RaceBadge from '../components/shared/RaceBadge.vue';
@@ -19,6 +20,17 @@ const failed = ref(false);
 const search = ref('');
 const notice = ref('');
 const edited = ref<{ profile: AdminPlayer | null }>();
+const target = ref<AdminPlayer>();
+const removing = ref(false);
+const error = ref('');
+const messages: Record<string, string> = {
+  has_matches:
+    'Ten gracz ma mecze w obecnym sezonie. Najpierw usuń je w zakładce Mecze, a potem spróbuj ponownie.',
+  in_finals: 'Ten gracz jest w drużynie finałowej. Najpierw zmień skład w zakładce Finały.',
+  listening: 'Najpierw zakończ zapisy w zakładce Lobby.',
+  missing_player: 'Tego gracza już nie ma. Odśwież stronę.',
+  taken: 'Ten gracz jest teraz w lobby. Najpierw zmień skład albo usuń lobby.',
+};
 const sorted = ref<{ name: string; descending: boolean }>();
 const columns: Record<string, (player: AdminPlayer) => string | number> = {
   Nick: (player) => player.nick,
@@ -81,6 +93,23 @@ onMounted(async () => {
   void load();
   season.value = await seasonName();
 });
+
+async function remove() {
+  if (!target.value || removing.value) return;
+  removing.value = true;
+  error.value = '';
+  try {
+    players.value = await auth.removePlayer(target.value.id);
+    target.value = undefined;
+    notice.value = 'Gracz usunięty';
+  } catch (e) {
+    error.value =
+      messages[e instanceof Error ? e.message : ''] ??
+      'Nie udało się usunąć gracza. Spróbuj ponownie.';
+  } finally {
+    removing.value = false;
+  }
+}
 
 function saved(list: AdminPlayer[]) {
   notice.value = edited.value?.profile ? 'Zmiany zapisane' : 'Gracz dodany';
@@ -146,6 +175,16 @@ function saved(list: AdminPlayer[]) {
           >
             Edytuj
           </button>
+          <button
+            class="remove"
+            :aria-label="'Usuń gracza ' + player.nick"
+            @click="
+              error = '';
+              target = player;
+            "
+          >
+            Usuń
+          </button>
         </td>
       </tr>
       <tr v-if="!rows.length">
@@ -160,7 +199,24 @@ function saved(list: AdminPlayer[]) {
     @saved="saved"
     @changed="(list) => (players = list)"
   />
-  <Toast v-if="notice && !edited" @close="notice = ''">{{ notice }}</Toast>
+  <ConfirmDialog
+    v-if="target"
+    class="panel-dialog"
+    title="Usunąć gracza?"
+    action="Usuń gracza"
+    :busy="removing"
+    @close="!removing && (target = undefined)"
+    @confirm="remove"
+  >
+    <h3>{{ target.nick }}</h3>
+    <p>
+      Zniknie z listy graczy, tier listy i zgłoszeń, a jego konta z czatu zostaną odpięte. Tego nie
+      można cofnąć.
+    </p>
+    <p class="mt-3">Rankingi z poprzednich sezonów pozostaną bez zmian.</p>
+    <p v-if="error" class="mt-3 error" role="alert">{{ error }}</p>
+  </ConfirmDialog>
+  <Toast v-if="notice && !edited && !target" @close="notice = ''">{{ notice }}</Toast>
 </template>
 <style scoped>
 .add {
@@ -191,8 +247,9 @@ td {
 .account {
   color: #a4acbf;
 }
-.edit {
-  width: 134px;
+.edit,
+.remove {
+  width: 110px;
   height: 32px;
   border-radius: 7px;
   background: #262332;
@@ -200,7 +257,17 @@ td {
   font-size: 14px;
   font-weight: 700;
 }
-.edit:hover {
+.remove {
+  width: 76px;
+  margin-left: 8px;
+  background: #4a1a27;
+  color: #ffa5b4;
+}
+.error {
+  color: #ff9595;
+}
+.edit:hover,
+.remove:hover {
   filter: brightness(1.25);
 }
 </style>

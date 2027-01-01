@@ -30,6 +30,8 @@ const reasons = new Set([
   'editing',
   'final_order',
   'full',
+  'has_matches',
+  'in_finals',
   'incomplete',
   'later_results',
   'listening',
@@ -219,6 +221,8 @@ export const useAuth = defineStore('auth', () => {
         data,
         id ? 'PUT' : 'POST',
       ),
+    removePlayer: (id: string) =>
+      adminRequest('players/' + id, adminPlayerSchema.array(), undefined, 'DELETE'),
     unlinkAccount: (id: string, account: string) =>
       adminRequest(
         'players/' + id + '/accounts/' + account,

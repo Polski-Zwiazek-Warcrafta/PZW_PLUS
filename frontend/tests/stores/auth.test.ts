@@ -150,6 +150,7 @@ it('it should send league requests to their addresses', async () => {
   await auth.savePlayer(input, '2');
   await auth.playerChanges('2');
   await auth.unlinkAccount('2', '3');
+  await auth.removePlayer('2');
   const calls = request.mock.calls as unknown as [string, RequestInit][];
 
   expect(calls.map(([path, options]) => options.method + ' ' + path.slice(11))).toEqual([
@@ -164,6 +165,7 @@ it('it should send league requests to their addresses', async () => {
     'PUT players/2',
     'GET players/2/changes',
     'DELETE players/2/accounts/3',
+    'DELETE players/2',
   ]);
 
   expect(calls[4]![1].body).toBe('{"winner":"B"}');

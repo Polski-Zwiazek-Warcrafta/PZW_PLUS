@@ -9,7 +9,8 @@ const race = { ...label, enum: raceSchema.options };
 const rating = { mmr: number, deviation: { ...number, min: 80 } };
 const options = { timestamps: true, strict: 'throw' } as const;
 
-export const playerSchema = new Schema({ nick: label, race, ...rating }, options);
+// A removed player is only hidden, because earlier seasons still show their name and results.
+export const playerSchema = new Schema({ nick: label, race, ...rating, archivedAt: Date }, options);
 export const accountSchema = new Schema(
   {
     playerId: id,

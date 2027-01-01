@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
+import mongoose from 'mongoose';
 import { commit } from '../../../src/db/journal.js';
 import {
   Account,
@@ -7,16 +8,22 @@ import {
   Reservation,
   Round,
   Signup,
+  Tournament,
 } from '../../../src/modules/league/models.js';
+import { createBracket } from '../../../src/modules/finals/engine.js';
+import { readFinals } from '../../../src/modules/finals/state.js';
+import { readQueuePlayers } from '../../../src/modules/lobby/state.js';
+import { readStats } from '../../../src/modules/stats/state.js';
 import {
   editPlayer,
   logChange,
   nextOrder,
   readChanges,
   readPlayers,
+  removePlayer,
   unlinkAccount,
 } from '../../../src/modules/players/state.js';
-import { Player } from '../../../src/modules/seasons/router.js';
+import { Enrollment, Match, Player } from '../../../src/modules/seasons/router.js';
 import { createPlayers, createSeason } from '../../support/api.js';
 import { clearMemory, useMemory } from '../../support/memory.js';
 
@@ -140,4 +147,94 @@ it('it should refuse an account of another player or an already detached one', a
   await expect(unlinkAccount(other!.id, account.id)).rejects.toThrow('missing_account');
   await unlinkAccount(player.id, account.id);
   await expect(unlinkAccount(player.id, account.id)).rejects.toThrow('missing_account');
+});
+
+async function play(seasonId: unknown, ids: unknown[], winner?: 'A' | 'B') {
+  const rating = { mmr: 1500, deviation: 100 };
+  const id = new mongoose.Types.ObjectId();
+  return Match.create({
+    seasonId,
+    lobbyId: id,
+    number: 1,
+    order: await nextOrder(),
+    round: 1,
+    lobbyNumber: 1,
+    playedAt: new Date(),
+    map: { mapId: id, name: 'Feralas' },
+    rules: { win: 3, bonus: 4, loss: -1, version: '1' },
+    ...(winner ? { winner } : {}),
+    players: ids.map((playerId, i) => ({
+      playerId,
+      race: 'Orki',
+      side: i < 3 ? 'A' : 'B',
+      points: 0,
+      before: rating,
+      after: rating,
+    })),
+  } as object);
+}
+
+it('it should refuse to remove a player with a match in the running season', async () => {
+  const players = await createPlayers(6);
+  const season = await createSeason();
+  const ids = players.map((p) => p._id);
+  const match = await play(season._id, ids);
+  const [first] = players;
+  // Even a cleared result keeps the match, so it has to be removed first.
+  await expect(removePlayer(first!.id)).rejects.toThrow('has_matches');
+  await Match.updateOne({ _id: match._id }, { $set: { winner: 'A' } });
+  await expect(removePlayer(first!.id)).rejects.toThrow('has_matches');
+  await Match.deleteOne({ _id: match._id });
+  await removePlayer(first!.id);
+  expect(await readPlayers()).toHaveLength(5);
+  await expect(removePlayer(first!.id)).rejects.toThrow('missing_player');
+});
+
+it('it should remove a player of an earlier season and keep that season unchanged', async () => {
+  const players = await createPlayers(6);
+  const ids = players.map((p) => p._id);
+  const old = await createSeason({ phase: 'closed' });
+  await play(old._id, ids, 'A');
+  await Enrollment.create({ seasonId: old._id, playerId: ids[0]!, points: 3, wins: 1 });
+  await Tournament.create({
+    seasonId: old._id,
+    teams: [
+      { name: 'Mistrzowie', players: ids.slice(0, 3) },
+      { name: 'Rywale', players: ids.slice(3) },
+    ],
+    ...createBracket(2),
+  } as object);
+
+  const before = await readStats('all');
+  await removePlayer(players[0]!.id);
+  expect(await readStats('all')).toEqual(before);
+  expect((await readFinals()).teams[0]!.players[0]).toMatchObject({ nick: 'P1', race: 'Orki' });
+
+  expect((await readPlayers()).map((p) => p.nick)).not.toContain('P1');
+
+  expect((await readQueuePlayers()).map((p) => p.nick)).not.toContain('P1');
+});
+
+it('it should release the accounts and drop the waiting signup of a removed player', async () => {
+  const { player, identity } = await linked();
+  const season = await createSeason();
+  const round = await Round.create({ seasonId: season._id, sequence: 1, closedAt: new Date() });
+  await Signup.create({ ...identity, roundId: round._id, playerId: player._id, nick: 'Wrong' });
+  await removePlayer(player.id);
+  expect(await Account.countDocuments({})).toBe(0);
+  expect(await Signup.countDocuments({})).toBe(0);
+});
+
+it('it should refuse to remove a player from a lobby or from the finals', async () => {
+  const [inLobby, inFinals] = await createPlayers(2);
+  const season = await createSeason({ phase: 'finals' });
+  const id = new mongoose.Types.ObjectId();
+  await Reservation.create({ playerId: inLobby!._id, lobbyId: id });
+  await Tournament.create({
+    seasonId: season._id,
+    teams: [{ name: 'A', players: [inFinals!._id] }],
+  } as object);
+  await expect(removePlayer(inLobby!.id)).rejects.toThrow('taken');
+  await expect(removePlayer(inFinals!.id)).rejects.toThrow('in_finals');
+  expect(await readPlayers()).toHaveLength(2);
 });

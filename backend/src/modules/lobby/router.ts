@@ -81,7 +81,7 @@ async function linkPlayer(signupId: string, playerId: string) {
   await closedRound();
   const [signup, player] = await Promise.all([
     Signup.findOne({ _id: signupId, consumedAt: null }),
-    Player.findById(playerId),
+    Player.findOne({ _id: playerId, archivedAt: null }),
   ]);
   if (!signup) throw new Refusal(404, 'missing_signup');
   if (!player) throw new Refusal(404, 'missing_player');
@@ -187,7 +187,10 @@ export function lobbyRouter(ready: () => boolean) {
       async () => {
         const input = parse(signupInputSchema, req.body, 'invalid_signup');
         const round = await manualRound();
-        const existing = 'playerId' in input ? await Player.findById(input.playerId) : null;
+        const existing =
+          'playerId' in input
+            ? await Player.findOne({ _id: input.playerId, archivedAt: null })
+            : null;
         if ('playerId' in input && !existing) throw new Refusal(404, 'missing_player');
         const player = existing ?? new Player('player' in input ? input.player : {});
         const signup = { roundId: round._id, playerId: player._id };

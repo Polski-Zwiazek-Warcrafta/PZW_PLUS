@@ -45,7 +45,7 @@ export async function saveTeams({ teams }: FinalsTeamsInput) {
   const season = await activeFinals();
   if (teams.length * 3 !== season.finalists) throw new Refusal(400, 'invalid_teams');
   const ids = teams.flatMap((team) => team.players);
-  if ((await Player.countDocuments({ _id: { $in: ids } })) !== ids.length) {
+  if ((await Player.countDocuments({ _id: { $in: ids }, archivedAt: null })) !== ids.length) {
     throw new Refusal(404, 'missing_player');
   }
 
@@ -135,6 +135,7 @@ export async function readFinals(): Promise<AdminFinals> {
     candidates:
       season.phase === 'finals'
         ? players
+            .filter((p) => !p.archivedAt)
             .map((p) => ({ id: p.id, nick: p.nick, race: p.race, place: places.get(p.id) ?? null }))
             .sort(
               (a, b) =>

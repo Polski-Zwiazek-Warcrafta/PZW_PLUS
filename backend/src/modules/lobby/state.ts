@@ -237,7 +237,7 @@ export async function readLobby(): Promise<AdminLobby> {
 export async function readQueuePlayers(): Promise<QueuePlayer[]> {
   const { season, round } = await currentRound();
   const [players, accounts, results, queued] = await Promise.all([
-    Player.find(),
+    Player.find({ archivedAt: null }),
     Account.find(),
     season ? seasonStats(season._id) : new Map<string, ReturnType<typeof stats>>(),
     round ? Signup.find({ roundId: round._id, consumedAt: null }) : [],

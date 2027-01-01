@@ -293,30 +293,33 @@ dokładnie raz.
 - [x] Test zmiany rasy — po zmianie orka na nocnego elfa w TOP 15 liczba elfów rośnie o 1, a orków maleje o 1 w obu zestawieniach. Zmiana gracza spoza TOP 15 aktualizuje tylko zestawienie ogólne.
 - [x] Po zapisaniu, cofnięciu lub korekcie wyniku przeliczyć skład TOP N i oba zestawy statystyk. Sprawdzić zmianę gracza na granicy TOP N i sezon z mniejszą liczbą graczy niż N.
 - [x] Zweryfikować statystyki bieżącego sezonu i zbiorcze poza zakładką historii sezonów.
-- [ ] Dodać zakładkę „Historia sezonów”. Po wybraniu nazwy pokazać tylko końcowy ranking oraz zwycięską drużynę ze składem i wynikiem BO5. Bez historii pojedynczych meczów i szczegółowych statystyk w
+- [x] Dodać zakładkę „Historia sezonów”. Po wybraniu nazwy pokazać tylko końcowy ranking oraz zwycięską drużynę ze składem i wynikiem BO5. Bez historii pojedynczych meczów i szczegółowych statystyk w
       archiwum.
 
 ## Etap 11 — Finały
 
-- [ ] Zastąpić ręczne wpisanie mistrzów i wyniku w zamknięciu sezonu automatycznym podsumowaniem BO5. Wymagać zakończenia turnieju.
+- [x] Zastąpić ręczne wpisanie mistrzów i wyniku w zamknięciu sezonu automatycznym podsumowaniem BO5. Wymagać zakończenia turnieju.
 
 ### Składy i zasady turnieju
 
-- [ ] Pobrać z zamkniętego rankingu TOP N według ustawień sezonu. Domyślnie TOP 15 daje pięć drużyn 3v3. Próg gier do TOP 4 MMR dotyczy wyłącznie pierwszych czterech miejsc.
-- [ ] Streamer może zastąpić nieobecnego finalistę dowolnym zawodnikiem ligi, niezależnie od kolejności rankingu. Zachować liczbę miejsc i wykluczyć duplikaty. Nazwy drużyn nadaje streamer.
-- [ ] Streamer ręcznie układa trójki z zakwalifikowanych zawodników. Sprawdzić kompletność składów i wykluczyć powtórzenie gracza w dwóch drużynach.
-- [ ] Koło fortuny do losowania map także dla BO1, dogrywek i poszczególnych gier BO5. Finały wykluczyć ze statystyk ras i map, sezonowych i zbiorczych. Zachować wyniki w turnieju i zwycięzców w archiwum.
-- [ ] Mecze fazy grupowej, dogrywki i finał BO5 nie zmieniają MMR ani dewiacji. Sprawdzić, że zapisanie i korekta wyników finałów pozostawiają bieżące MMR i dewiację na profilach bez zmian.
+- [x] Pobrać z zamkniętego rankingu TOP N według ustawień sezonu. Domyślnie TOP 15 daje pięć drużyn 3v3. Próg gier do TOP 4 MMR dotyczy wyłącznie pierwszych czterech miejsc.
+- [x] Streamer może zastąpić nieobecnego finalistę dowolnym zawodnikiem ligi, niezależnie od kolejności rankingu. Zachować liczbę miejsc i wykluczyć duplikaty. Nazwy drużyn nadaje streamer.
+- [x] Streamer ręcznie układa trójki z zakwalifikowanych zawodników. Sprawdzić kompletność składów i wykluczyć powtórzenie gracza w dwóch drużynach.
+- [x] Streamer wybiera mapę z listy dla BO1, dogrywek i poszczególnych gier BO5, bez koła fortuny. Finały wykluczyć ze statystyk ras i map, sezonowych i zbiorczych. Zachować wyniki w turnieju i zwycięzców w archiwum.
+- [x] Mecze fazy grupowej, dogrywki i finał BO5 nie zmieniają MMR ani dewiacji. Sprawdzić, że zapisanie i korekta wyników finałów pozostawiają bieżące MMR i dewiację na profilach bez zmian.
 
 ### Faza grupowa, dogrywki i finał BO5
 
-- [ ] Wygenerować fazę grupową BO1, każdy z każdym po jednym meczu. Przy pięciu drużynach daje to 10 meczów, po 4 na drużynę.
-- [ ] Umożliwić streamerowi wpisywanie i poprawianie wyników BO1. Aktualizować tabelę zwycięstw i porażek. Po rozegraniu grupy i rozstrzygnięciu remisów awansują dwie najlepsze drużyny.
-- [ ] Przy każdym remisie decydującym o awansie wygenerować dogrywkę BO1 wyłącznie dla remisujących drużyn. Każdy gra z każdym raz. Dwie drużyny rozgrywają jeden mecz, trzy drużyny trzy mecze, a cztery drużyny sześć meczów.
-- [ ] Streamer wpisuje wyniki do osobnej tabeli rundy. Zachować rozstrzygnięte miejsca. Jeśli nadal jest remis na granicy awansu, powtarzać dogrywkę tylko dla drużyn, które wciąż rywalizują o wolne miejsca, bez limitu rund aż do wyłonienia obu finalistów.
-- [ ] W finale BO5 umożliwić wpisywanie zwycięzcy każdej gry i pokazywać bieżący wynik serii. Zakończyć po trzecim zwycięstwie jednej drużyny.
-- [ ] Zapisać mistrzów sezonu, skład i wynik serii niezależnie od miejsc w lidze. Pokazać zwycięzców w historii sezonów.
-- [ ] Przetestować pełny turniej dla 15 graczy, inną liczbę finalistów, remis na granicy awansu i wyniki finału 3–0, 3–1 i 3–2.
+- [x] Wygenerować fazę grupową BO1, każdy z każdym po jednym meczu. Przy pięciu drużynach daje to 10 meczów, po 4 na drużynę.
+- [x] Umożliwić streamerowi wpisywanie i poprawianie wyników BO1. Aktualizować tabelę zwycięstw i porażek. Po rozegraniu grupy i rozstrzygnięciu remisów awansują dwie najlepsze drużyny.
+- [x] Przy każdym remisie decydującym o awansie wygenerować dogrywkę BO1 wyłącznie dla remisujących drużyn. Każdy gra z każdym raz. Dwie drużyny rozgrywają jeden mecz, trzy drużyny trzy mecze, a cztery drużyny sześć meczów.
+- [x] Streamer wpisuje wyniki do osobnej tabeli rundy. Zachować rozstrzygnięte miejsca. Jeśli nadal jest remis na granicy awansu, powtarzać dogrywkę tylko dla drużyn, które wciąż rywalizują o wolne miejsca, bez limitu rund aż do wyłonienia obu finalistów.
+- [x] W finale BO5 umożliwić wpisywanie zwycięzcy każdej gry i pokazywać bieżący wynik serii. Zakończyć po trzecim zwycięstwie jednej drużyny.
+- [x] Zapisać mistrzów sezonu, skład i wynik serii niezależnie od miejsc w lidze. Pokazać zwycięzców w historii sezonów.
+- [x] Przetestować pełny turniej dla 15 graczy, inną liczbę finalistów, remis na granicy awansu i wyniki finału 3–0, 3–1 i 3–2.
+- [x] Zmiana wcześniejszego wyniku, która unieważnia dogrywkę lub finał, wymaga potwierdzenia. Składy i nazwy można poprawiać do końca sezonu, a wyniki zostają przy drużynach.
+- [x] Gracze widzą drużyny, tabelę, wyniki i finał bez możliwości zmian. Strona odświeża się sama.
+- [x] Zakończenie sezonu od razu zapisuje ranking, mistrzów, skład i wynik BO5 w Historii.
 
 ## Etap 12 — Przygotowanie produkcyjne
 

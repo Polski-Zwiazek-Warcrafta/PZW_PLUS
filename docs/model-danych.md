@@ -22,6 +22,14 @@ Każdy zapis tworzy nową wersję ustawień. Identyfikator wersji chroni przed n
 - Cofnięcie usuwa wskazanie zwycięzcy i zachowuje mecz. Usunięcie wycofuje wynik i kasuje mecz na stałe, a wpisy w dzienniku zmian graczy pozostają. Przeliczenia korzystają z zapisanych reguł i dziennika zmian gracza. Zmiany ręczne, wyniki, cofnięcia i ponowne przeliczenia dopisujemy w kolejności z identyfikatorem administratora. Finały mają oddzielne wyniki bez wpisów rankingowych.
 - Dokumenty bazy są prywatne. Publiczne odpowiedzi i zdarzenia budujemy z jawnie wybranych pól. MMR, dewiacja, konta zewnętrzne i dokładne szanse pozostają po stronie serwera.
 
+## Finały
+
+- Turniej to jeden dokument na sezon (`Tournament`), oddzielony od meczów ligowych. Dlatego finały nie zmieniają MMR, dewiacji, punktów ani statystyk. Drużyny przechowują identyfikatory graczy, a mecze wskazują drużyny po ich pozycji. Zmiana nazwy lub zastępstwo nie narusza wyników.
+- Grupa i każda dogrywka to runda „każdy z każdym” z liczbą wolnych miejsc w finale. Po wpisaniu ostatniego wyniku serwer sam tworzy dogrywkę dla remisujących drużyn albo finał BO5. Kolejność wewnątrz pary finalistów nie wymaga dogrywki.
+- Po korekcie serwer przelicza kolejne etapy. Etap z tymi samymi drużynami zostaje. Jeśli zmiana usuwa późniejsze wyniki, API odpowiada `later_results` i czeka na zgodę streamera.
+- Mapę meczu finałowego streamer wybiera z biblioteki. Finały nie używają koła ani cyklu map ligi. Mecz zachowuje nazwę mapy także po jej usunięciu z biblioteki.
+- Zamknięcie sezonu wymaga trzech zwycięstw w finale. Mistrzów, skład i wynik serwer bierze z turnieju i zapisuje razem ze zmianą fazy, więc sezon od razu jest w historii. Widok finałów pokazuje ostatni zamknięty sezon do startu następnego.
+
 ## Dziennik operacji
 
 Docelowy serwer MongoDB działa bez repliki, więc nie obsługuje transakcji. Operacja na kilku dokumentach najpierw zapisuje w dzienniku pełny opis zmian, a potem wykonuje zapisy, które można bezpiecznie powtórzyć. Przerwana operacja jest dokańczana z dziennika. Zmiany wykonuje po kolei jedna kolejka w procesie serwera, dlatego API musi działać w jednej instancji.

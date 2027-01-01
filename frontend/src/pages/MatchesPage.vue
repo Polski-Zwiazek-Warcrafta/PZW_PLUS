@@ -317,7 +317,7 @@ async function save(id: string, change: () => Promise<MatchList>) {
 }
 .matches {
   display: grid;
-  grid-template-columns: minmax(0, 976fr) minmax(0, 554fr);
+  grid-template-columns: minmax(0, 1040fr) minmax(0, 490fr);
   align-items: start;
   gap: 24px;
 }
@@ -339,6 +339,13 @@ async function save(id: string, change: () => Promise<MatchList>) {
 }
 .list td {
   height: 65px;
+}
+/* The map takes all the room left by the short columns, and a long name may wrap. */
+.list :is(th, td):nth-child(3) {
+  width: 100%;
+  min-width: 190px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .list tbody tr {
   cursor: pointer;
@@ -444,6 +451,9 @@ td button {
   }
 }
 @media (max-width: 680px) {
+  .list :is(th, td):nth-child(3) {
+    min-width: 140px;
+  }
   .filter:not([type='checkbox']) {
     width: 100%;
   }

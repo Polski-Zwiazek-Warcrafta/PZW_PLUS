@@ -8,6 +8,7 @@ import type {
   Candidate,
   LeagueMatch,
   SquadEditor,
+  Stats,
 } from '@pzw/shared';
 
 export const id = (letter: string) => letter.repeat(24);
@@ -117,6 +118,27 @@ export const match: LeagueMatch = {
     before: { mmr: 1500, deviation: 100 },
     after: { mmr: i < 3 ? 1507 : 1493, deviation: 98 },
   })),
+};
+
+export const stats: Stats = {
+  season: 'Sezon 01',
+  players: 3,
+  matches: 4,
+  top: 15,
+  everyone: [
+    { race: 'Ludzie', players: 1, winRatio: 48 },
+    { race: 'Orki', players: 0, winRatio: null },
+    { race: 'Nocne elfy', players: 2, winRatio: 55 },
+  ],
+  best: [{ race: 'Nocne elfy', players: 2, winRatio: 60 }],
+  maps: [
+    { name: 'Gnoll Wood', matches: 3 },
+    { name: 'Feralas', matches: 1 },
+  ],
+  ranks: [
+    { name: 'Blademaster', short: 'BM', players: 1 },
+    { name: 'Peon', short: 'PE', players: 2 },
+  ],
 };
 
 /** jsdom has no modal dialogs. */

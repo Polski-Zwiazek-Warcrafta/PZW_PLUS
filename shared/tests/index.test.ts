@@ -17,6 +17,8 @@ import {
   winnerSchema,
   publicTiersSchema,
   signupInputSchema,
+  statsSchema,
+  statsScopeSchema,
 } from '../src/index.js';
 
 it('it should reject unknown races and invalid API responses', () => {
@@ -247,4 +249,25 @@ it('it should strip ratings and editing details from the public match history', 
     season: 'Sezon 01',
     matches: [{ ...match, players: [player] }],
   });
+});
+
+it('it should strip hidden values from statistics and limit the scope', () => {
+  const race = { race: 'Orki', players: 1, winRatio: 50 };
+  const stats = {
+    season: null,
+    players: 1,
+    matches: 2,
+    top: 15,
+    everyone: [race],
+    best: [],
+    maps: [{ name: 'Feralas', matches: 2 }],
+    ranks: [{ name: 'Peon', short: 'PE', players: 1 }],
+  };
+  const leaking = { ...stats, ranks: [{ ...stats.ranks[0], threshold: 1000 }], mmr: 1500 };
+  expect(statsSchema.parse(leaking)).toEqual(stats);
+  expect(statsSchema.safeParse({ ...stats, everyone: [{ ...race, winRatio: 101 }] }).success).toBe(
+    false,
+  );
+  expect(statsScopeSchema.safeParse('season').success).toBe(true);
+  expect(statsScopeSchema.safeParse('x').success).toBe(false);
 });

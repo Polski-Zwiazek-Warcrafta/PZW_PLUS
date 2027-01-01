@@ -426,3 +426,26 @@ export const publicMatchListSchema = matchListSchema.pick({ season: true }).exte
   ),
 });
 export type PublicMatchList = z.infer<typeof publicMatchListSchema>;
+
+export const statsScopeSchema = z.enum(['season', 'all']);
+export type StatsScope = z.infer<typeof statsScopeSchema>;
+const raceStatsSchema = z.object({
+  race: raceSchema,
+  players: z.number().int().nonnegative(),
+  // Null until the race has played a counted match.
+  winRatio: z.number().int().min(0).max(100).nullable(),
+});
+export type RaceStats = z.infer<typeof raceStatsSchema>;
+export const statsSchema = z.object({
+  season: z.string().nullable(),
+  players: z.number().int().nonnegative(),
+  matches: z.number().int().nonnegative(),
+  top: z.number().int().nonnegative(),
+  everyone: z.array(raceStatsSchema),
+  best: z.array(raceStatsSchema),
+  maps: z.array(z.object({ name: z.string(), matches: z.number().int().positive() })),
+  ranks: z.array(
+    z.object({ name: z.string(), short: z.string(), players: z.number().int().nonnegative() }),
+  ),
+});
+export type Stats = z.infer<typeof statsSchema>;

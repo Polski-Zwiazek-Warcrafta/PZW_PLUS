@@ -7,6 +7,7 @@ import {
   reservationSchema,
   roundSchema,
   signupSchema,
+  tournamentSchema,
 } from './schemas.js';
 import { Enrollment, Match } from '../seasons/router.js';
 
@@ -17,6 +18,7 @@ export const Change = model('Change', changeSchema);
 export const Lobby = model('Lobby', lobbySchema);
 export const Reservation = model('Reservation', reservationSchema);
 export const MapCycle = model('MapCycle', mapCycleSchema);
+export const Tournament = model('Tournament', tournamentSchema);
 
 let installed: Promise<unknown> | undefined;
 
@@ -29,6 +31,7 @@ export function installIndexes() {
     Change.createIndexes(),
     Lobby.createIndexes(),
     Reservation.createIndexes(),
+    Tournament.createIndexes(),
     Enrollment.createIndexes(),
     Match.createIndexes(),
   ]).catch((error: unknown) => {

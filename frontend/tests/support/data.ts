@@ -5,6 +5,7 @@ import type {
   AdminPlayer,
   AdminSignup,
   AdminStanding,
+  AdminFinals,
   Candidate,
   LeagueMatch,
   SquadEditor,
@@ -140,6 +141,49 @@ export const stats: Stats = {
   ranks: [
     { name: 'Blademaster', short: 'BM', players: 1 },
     { name: 'Peon', short: 'PE', players: 2 },
+  ],
+};
+
+const finalists = ['Ala', 'Bob', 'Cez', 'Dan', 'Ewa', 'Fil', 'Gal'].map((nick, i) => ({
+  id: id(String(i + 1)),
+  nick,
+  race: 'Orki' as const,
+}));
+
+/** Finals of two teams after the only group match, with one game of the best of five played. */
+export const finals: AdminFinals = {
+  season: 'Sezon 01',
+  phase: 'finals',
+  seasonId: id('a'),
+  finalists: 6,
+  teams: [
+    { name: 'Wilki', players: finalists.slice(0, 3) },
+    { name: 'Koboldy', players: finalists.slice(3, 6) },
+  ],
+  candidates: finalists.map((row, i) => ({ ...row, place: i < 6 ? i + 1 : null })),
+  standings: [
+    { team: 0, wins: 1, losses: 0, status: 'advanced' },
+    { team: 1, wins: 0, losses: 1, status: 'advanced' },
+  ],
+  rounds: [
+    {
+      teams: [0, 1],
+      slots: 2,
+      matches: [{ id: id('b'), a: 0, b: 1, winner: 'A', map: 'Feralas' }],
+    },
+  ],
+  final: [1, 2, 3, 4, 5].map((n) => ({
+    id: 'c'.repeat(23) + n,
+    a: 0,
+    b: 1,
+    winner: n === 1 ? ('B' as const) : null,
+    map: n === 1 ? 'Gnoll Wood' : null,
+  })),
+  score: { A: 0, B: 1 },
+  champion: null,
+  maps: [
+    { id: id('d'), name: 'Feralas' },
+    { id: id('e'), name: 'Murgul Oasis' },
   ],
 };
 

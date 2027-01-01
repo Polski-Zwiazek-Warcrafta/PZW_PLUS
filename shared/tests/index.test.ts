@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
 import {
   defaultSettings,
+  finalsMapSchema,
+  finalsResultSchema,
+  finalsTeamsSchema,
   settingsSchema,
   seasonActionSchema,
   createSeasonSchema,
@@ -65,14 +68,36 @@ it('it should reject duplicate and out-of-order thresholds, invalid links and gr
   }
 });
 
-it('it should require three different champions and a valid best of five', () => {
+it('it should close a season only without a hand-written result', () => {
   const result = { team: 'A', players: ['x', 'y', 'z'], losses: 2 };
-  for (const patch of [{ players: ['x', 'X', 'z'] }, { losses: 3 }, { team: ' ' }]) {
-    expect(
-      seasonActionSchema.safeParse({ action: 'close', result: { ...result, ...patch } }).success,
-    ).toBe(false);
+  expect(seasonActionSchema.safeParse({ action: 'close' }).success).toBe(true);
+  expect(seasonActionSchema.safeParse({ action: 'close', result }).success).toBe(false);
+});
+
+it('it should require complete final teams with unique names and players', () => {
+  const ids = Array.from({ length: 6 }, (_, i) => String(i).repeat(24));
+  const teams = [
+    { name: ' Wilki ', players: ids.slice(0, 3) },
+    { name: 'Koboldy', players: ids.slice(3) },
+  ];
+  expect(finalsTeamsSchema.parse({ teams }).teams[0]!.name).toBe('Wilki');
+  for (const patch of [
+    { name: 'wilki' },
+    { name: '' },
+    { name: 'x'.repeat(41) },
+    { players: ids.slice(4) },
+    { players: ids.slice(2, 5) },
+  ]) {
+    const wrong = [teams[0], { ...teams[1], ...patch }];
+    expect(finalsTeamsSchema.safeParse({ teams: wrong }).success).toBe(false);
   }
-  expect(seasonActionSchema.safeParse({ action: 'close', result }).success).toBe(true);
+});
+
+it('it should keep later results unless the streamer agrees to drop them', () => {
+  expect(finalsResultSchema.parse({ winner: null })).toEqual({ winner: null, discard: false });
+  expect(finalsResultSchema.safeParse({ winner: 'C' }).success).toBe(false);
+  expect(finalsMapSchema.parse({ map: null })).toEqual({ map: null });
+  expect(finalsMapSchema.safeParse({ map: 'Feralas' }).success).toBe(false);
 });
 
 it('it should accept map names without requiring a thumbnail and reject unsafe media', async () => {

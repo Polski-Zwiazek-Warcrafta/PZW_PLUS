@@ -12,6 +12,7 @@ import {
   playerSchema,
   accountSchema,
   reservationSchema,
+  tournamentSchema,
 } from '../../../src/modules/league/schemas.js';
 const db = createConnection();
 const Season = db.model('Season', seasonSchema);
@@ -195,4 +196,18 @@ it('it should isolate season totals and never store a rating in an enrollment', 
   expect(previous.wins).toBe(120);
   expect([next.wins, next.losses, next.points]).toEqual([0, 0, 0]);
   expect(next.toObject()).not.toHaveProperty('mmr');
+});
+
+it('it should keep one tournament per season with known winners only', async () => {
+  const Tournament = db.model('Tournament', tournamentSchema);
+  const seasonId = new Tournament()._id;
+  const matches = [{ a: 0, b: 1, winner: 'A' }];
+  const row = new Tournament({ seasonId, rounds: [{ teams: [0, 1], slots: 2, matches }] });
+  await expect(row.validate()).resolves.toBeUndefined();
+  row.rounds[0]!.matches[0]!.set('winner', 'C');
+  await expect(row.validate()).rejects.toThrow();
+  expect(tournamentSchema.indexes()).toContainEqual([
+    { seasonId: 1 },
+    expect.objectContaining({ unique: true }),
+  ]);
 });

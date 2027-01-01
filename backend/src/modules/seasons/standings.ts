@@ -35,6 +35,7 @@ export function rankOf(mmr: number, ranks: Settings['ranks']) {
 export function freezeStandings(rows: Entry[], minimumGames: number, ranks: Settings['ranks']) {
   return rankPlayers(rows, minimumGames).map(({ row, place }) => ({
     place,
+    playerId: row.id,
     nick: row.nick,
     race: row.race,
     points: row.points,

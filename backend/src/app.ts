@@ -8,6 +8,7 @@ import { authRouter } from './modules/auth/router.js';
 import { integrationsRouter } from './modules/integrations/router.js';
 import { matchesRouter, publicMatchesRouter } from './modules/matches/router.js';
 import { playersRouter } from './modules/players/router.js';
+import { finalsRouter, publicFinalsRouter } from './modules/finals/router.js';
 import { statsRouter } from './modules/stats/router.js';
 import { videoRouter } from './modules/video/router.js';
 import { rankingRouter } from './modules/ranking/router.js';
@@ -69,6 +70,8 @@ export function createApp(
   app.use('/api/admin/integrations', integrationsRouter(isDatabaseReady));
   app.use('/api/ranking', rankingRouter(isDatabaseReady, publicRankingSchema));
   app.use('/api/admin/ranking', rankingRouter(isDatabaseReady, adminRankingSchema));
+  app.use('/api/finals', publicFinalsRouter(isDatabaseReady));
+  app.use('/api/admin/finals', finalsRouter(isDatabaseReady));
   app.use('/api/stats', statsRouter(isDatabaseReady));
   app.use('/api/video', videoRouter());
   app.use('/api/seasons', publicSeasonRouter(isDatabaseReady));

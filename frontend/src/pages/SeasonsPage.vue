@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import BaseDialog from '../components/base/BaseDialog.vue';
 import BaseInput from '../components/base/BaseInput.vue';
-import type { SeasonAction, CreateSeason, SeasonPanel } from '@pzw/shared';
+import type { CreateSeason, SeasonPanel } from '@pzw/shared';
 import { useAuth } from '../stores/auth';
 import BaseButton from '../components/base/BaseButton.vue';
+import CloseSeasonDialog from '../components/shared/CloseSeasonDialog.vue';
 import SeasonForm from '../components/shared/SeasonForm.vue';
 import Toast from '../components/shared/Toast.vue';
 const auth = useAuth();
+const router = useRouter();
 const panel = ref<SeasonPanel>();
 const loading = ref(true);
 
@@ -57,30 +60,19 @@ const showFinalistError = ref(false);
 const missing = computed(() =>
   Math.max(0, (active.value?.finalists ?? 0) - (panel.value?.players ?? 0)),
 );
-const target = ref<{ id: string; name: string; action: SeasonAction['action'] }>();
+const target = ref<{ id: string; name: string; action: 'finals' | 'delete' }>();
 const confirmation = ref('');
-const team = ref('');
-const champions = ref(['', '', '']);
-const losses = ref(0);
+const closing = ref<{ id: string; name: string }>();
 const valid = computed(() =>
-  target.value?.action === 'delete'
-    ? confirmation.value === target.value.name
-    : target.value?.action === 'finals'
-      ? !missing.value
-      : !!team.value.trim() &&
-        champions.value.every((n) => n.trim()) &&
-        new Set(champions.value.map((n) => n.trim().toLowerCase())).size === 3,
+  target.value?.action === 'delete' ? confirmation.value === target.value.name : !missing.value,
 );
 
-function ask(row: { name: string; id: string }, action: SeasonAction['action']) {
+function ask(row: { name: string; id: string }, action: 'finals' | 'delete') {
   showFinalistError.value = action === 'finals' && missing.value > 0;
   if (showFinalistError.value) return;
   target.value = { id: row.id, name: row.name, action };
   confirmation.value = '';
   error.value = '';
-  team.value = '';
-  champions.value = ['', '', ''];
-  losses.value = 0;
 }
 
 async function confirmChange() {
@@ -90,22 +82,14 @@ async function confirmChange() {
   try {
     await auth.changeSeason(
       id,
-      action === 'delete'
-        ? { action, name: confirmation.value }
-        : action === 'finals'
-          ? { action }
-          : {
-              action,
-              result: { team: team.value, players: champions.value, losses: losses.value },
-            },
+      action === 'delete' ? { action, name: confirmation.value } : { action },
     );
     target.value = undefined;
-    notice.value =
-      action === 'delete'
-        ? 'Sezon usunięty'
-        : action === 'finals'
-          ? 'Faza ligowa zakończona'
-          : 'Sezon zakończony';
+    if (action === 'finals') {
+      await router.push('/finaly');
+      return;
+    }
+    notice.value = 'Sezon usunięty';
     await load();
   } catch (e) {
     if (e instanceof Error && e.message === 'active_lobbies') {
@@ -118,6 +102,12 @@ async function confirmChange() {
   } finally {
     saving.value = false;
   }
+}
+
+async function closed() {
+  closing.value = undefined;
+  notice.value = 'Sezon zapisany w Historii';
+  await load();
 }
 
 onMounted(load);
@@ -161,7 +151,10 @@ onMounted(load);
           <BaseButton v-if="active.phase === 'league'" tone="primary" @click="ask(active, 'finals')"
             >Zakończ fazę ligową</BaseButton
           >
-          <BaseButton v-else tone="primary" @click="ask(active, 'close')">Zakończ sezon</BaseButton>
+          <template v-else>
+            <BaseButton tone="primary" @click="closing = active">Zakończ sezon</BaseButton>
+            <BaseButton @click="router.push('/finaly')">Przejdź do finałów</BaseButton>
+          </template>
           <BaseButton @click="ask(active, 'delete')">Usuń sezon</BaseButton>
           <p v-if="showFinalistError && missing" role="alert">
             Nie można zakończyć fazy ligowej bez {{ active.finalists }} finalistów.
@@ -199,13 +192,7 @@ onMounted(load);
     v-if="target"
     class="season-change"
     :class="target.action"
-    :title="
-      target.action === 'delete'
-        ? 'Usuń sezon'
-        : target.action === 'close'
-          ? 'Zakończ sezon'
-          : 'Zamknąć fazę ligową?'
-    "
+    :title="target.action === 'delete' ? 'Usuń sezon' : 'Zamknąć fazę ligową?'"
     @close="!saving && (target = undefined)"
   >
     <form class="grid gap-8" @submit.prevent="confirmChange">
@@ -224,31 +211,10 @@ onMounted(load);
           >Nazwa sezonu — {{ target.name }}</strong
         >
       </template>
-      <template v-else-if="target.action === 'finals'"
+      <template v-else
         ><p>Zachowamy klasyfikację i wyłonimy {{ active?.finalists }} finalistów.</p>
         <p>W kolejnym kroku ułożysz drużyny.</p></template
       >
-      <template v-else>
-        <small>Mistrzowie / {{ target.name }}</small>
-        <BaseInput name="team" v-model="team" label="Nazwa drużyny" maxlength="80" required />
-        <div class="grid gap-3 sm:grid-cols-3">
-          <BaseInput
-            v-for="(_, i) in champions"
-            :key="i"
-            :label="'Gracz ' + (i + 1)"
-            :model-value="champions[i] ?? ''"
-            @update:model-value="champions[i] = String($event)"
-            maxlength="60"
-            required
-          />
-        </div>
-        <label
-          >Wynik finału BO5<select v-model="losses">
-            <option v-for="n in [0, 1, 2]" :key="n" :value="n">3 : {{ n }}</option>
-          </select></label
-        >
-        <p>Ranking i mistrzowie trafią do historii sezonów.</p>
-      </template>
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="flex flex-wrap gap-3 justify-between mt-7">
         <BaseButton :disabled="saving" @click="target = undefined">Anuluj</BaseButton
@@ -257,17 +223,18 @@ onMounted(load);
           :disabled="!valid || saving"
           :busy="saving"
           :tone="target.action === 'delete' ? 'danger' : 'primary'"
-          >{{
-            target.action === 'delete'
-              ? 'Usuń sezon'
-              : target.action === 'close'
-                ? 'Zakończ sezon'
-                : 'Przejdź do finałów'
-          }}</BaseButton
+          >{{ target.action === 'delete' ? 'Usuń sezon' : 'Przejdź do finałów' }}</BaseButton
         >
       </div>
     </form>
   </BaseDialog>
+  <CloseSeasonDialog
+    v-if="closing"
+    :id="closing.id"
+    :name="closing.name"
+    @close="closing = undefined"
+    @closed="closed"
+  />
   <Toast v-if="notice" @close="notice = ''">{{ notice }}</Toast>
 </template>
 <style scoped>
@@ -419,7 +386,10 @@ onMounted(load);
 .season-actions {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 20px;
+  gap: 12px 20px;
+}
+.season-actions button {
+  white-space: nowrap;
 }
 .current p[role='alert'] {
   flex-basis: 100%;
@@ -496,10 +466,11 @@ onMounted(load);
   }
   .season-actions {
     flex-direction: column;
+    row-gap: 12px;
   }
-  .season-actions button:nth-child(2) {
+  .season-actions button:last-of-type {
     order: 1;
-    margin-top: 20px;
+    margin-top: 8px;
   }
   .current p[role='alert'] {
     flex-basis: auto;

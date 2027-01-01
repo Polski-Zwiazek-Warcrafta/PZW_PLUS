@@ -1,4 +1,5 @@
 import { readSettings } from '../settings/router.js';
+import { readResult } from '../finals/state.js';
 import { freezeStandings } from './standings.js';
 import { archiveSchema, seasonActionSchema } from '@pzw/shared';
 import { playerSchema } from '../league/schemas.js';
@@ -134,7 +135,12 @@ export function seasonRouter(ready: () => boolean) {
         res.sendStatus(409);
         return;
       }
-      update = { phase: 'closed', result: action.result };
+      const result = await readResult(id);
+      if (!result) {
+        res.status(409).json({ error: 'unfinished_finals' });
+        return;
+      }
+      update = { phase: 'closed', result };
     } else {
       if (season.phase !== 'league') {
         res.sendStatus(409);

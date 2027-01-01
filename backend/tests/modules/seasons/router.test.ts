@@ -1,9 +1,12 @@
 import { once } from 'node:events';
 import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
+import * as finals from '../../../src/modules/finals/state.js';
 import { Lobby, Reservation } from '../../../src/modules/league/models.js';
 import { clearMemory, useMemory } from '../../support/memory.js';
 import { createApp } from '../../../src/app.js';
 import { Season, Enrollment, Player } from '../../../src/modules/seasons/router.js';
+vi.mock('../../../src/modules/finals/state.js', { spy: true });
+
 useMemory();
 
 const credentials = { login: 'demo', password: 'fake' };
@@ -124,15 +127,19 @@ it('it should block fourteen players and freeze standings at fifteen', async () 
   });
 });
 
-it('it should only save a championship from finals and detect a conflicting change', async () => {
+it('it should close only finished finals and detect a conflicting change', async () => {
   const row = new Season({ phase: 'league', name: 'Test' });
   vi.spyOn(Season, 'findOne').mockResolvedValue(row);
   vi.spyOn(Season, 'updateOne')
     .mockResolvedValueOnce({ modifiedCount: 1 } as never)
     .mockResolvedValue({ modifiedCount: 0 } as never);
-  const body = { action: 'close', result: { team: 'Team', players: ['A', 'B', 'C'], losses: 1 } };
+  const body = { action: 'close' };
+  const result = { team: 'Team', players: ['A', 'B', 'C'], losses: 1 };
+  const read = vi.spyOn(finals, 'readResult').mockResolvedValueOnce(null).mockResolvedValue(result);
   expect((await action(row.id, body)).status).toBe(409);
+  expect(read).not.toHaveBeenCalled();
   row.phase = 'finals';
+  expect(await (await action(row.id, body)).json()).toEqual({ error: 'unfinished_finals' });
   expect((await action(row.id, body)).status).toBe(200);
   expect((await action(row.id, body)).status).toBe(409);
 });

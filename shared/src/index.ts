@@ -33,16 +33,13 @@ export const publicSeasonSchema = z.object({ name: z.string() }).nullable();
 const resultSchema = z
   .object({
     team: z.string().trim().min(1).max(80),
-    players: z
-      .array(z.string().trim().min(1).max(60))
-      .length(3)
-      .refine((rows) => new Set(rows.map((n) => n.toLowerCase())).size === 3),
+    players: z.array(z.string().trim().min(1).max(60)).length(3),
     losses: z.number().int().min(0).max(2),
   })
   .strict();
 export const seasonActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('finals') }).strict(),
-  z.object({ action: z.literal('close'), result: resultSchema }).strict(),
+  z.object({ action: z.literal('close') }).strict(),
   z.object({ action: z.literal('delete'), name: z.string().min(1).max(100) }).strict(),
 ]);
 export type SeasonAction = z.infer<typeof seasonActionSchema>;
@@ -454,6 +451,86 @@ export const statsSchema = z.object({
   ),
 });
 export type Stats = z.infer<typeof statsSchema>;
+
+const finalsGameSchema = z.object({
+  id: objectId,
+  // Positions of both teams on the list of teams.
+  a: z.number().int().nonnegative(),
+  b: z.number().int().nonnegative(),
+  winner: sideSchema.nullable(),
+  map: z.string().nullable(),
+});
+export type FinalsGame = z.infer<typeof finalsGameSchema>;
+const finalsStandingSchema = z.object({
+  team: z.number().int().nonnegative(),
+  wins: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
+  status: z.enum(['playing', 'tied', 'advanced', 'out']),
+});
+export type FinalsStanding = z.infer<typeof finalsStandingSchema>;
+export const publicFinalsSchema = z.object({
+  season: z.string().nullable(),
+  phase: z.enum(['league', 'finals', 'closed']).nullable(),
+  teams: z.array(z.object({ name: z.string(), players: z.array(publicPlayerSchema) })),
+  standings: z.array(finalsStandingSchema),
+  // The group first, then every tie-break round.
+  rounds: z.array(
+    z.object({
+      teams: z.array(z.number().int().nonnegative()),
+      slots: z.number().int().positive(),
+      matches: z.array(finalsGameSchema),
+    }),
+  ),
+  final: z.array(finalsGameSchema),
+  score: z.object({ A: z.number().int(), B: z.number().int() }).nullable(),
+  champion: z.number().int().nonnegative().nullable(),
+});
+export type PublicFinals = z.infer<typeof publicFinalsSchema>;
+const finalsCandidateSchema = publicPlayerSchema.extend({
+  id: objectId,
+  place: z.number().int().positive().nullable(),
+});
+export type FinalsCandidate = z.infer<typeof finalsCandidateSchema>;
+export const adminFinalsSchema = publicFinalsSchema.extend({
+  seasonId: objectId.nullable(),
+  finalists: z.number().int().nonnegative(),
+  teams: z.array(
+    z.object({ name: z.string(), players: z.array(publicPlayerSchema.extend({ id: objectId })) }),
+  ),
+  // Finalists by their place in the frozen ranking, then everyone else as possible reserves.
+  candidates: z.array(finalsCandidateSchema),
+  // The current library, to choose a map for every game.
+  maps: z.array(wheelMapSchema),
+});
+export type AdminFinals = z.infer<typeof adminFinalsSchema>;
+export const finalsTeamsSchema = z
+  .object({
+    teams: z
+      .array(
+        z
+          .object({ name: z.string().trim().min(1).max(40), players: z.array(objectId).length(3) })
+          .strict(),
+      )
+      .min(2)
+      .refine((teams) => {
+        const ids = teams.flatMap((team) => team.players);
+        return new Set(ids).size === ids.length;
+      })
+      .refine(
+        (teams) => new Set(teams.map((team) => team.name.toLowerCase())).size === teams.length,
+      ),
+  })
+  .strict();
+export type FinalsTeamsInput = z.infer<typeof finalsTeamsSchema>;
+export const finalsResultSchema = z
+  .object({
+    winner: sideSchema.nullable(),
+    // Agreement to drop later results that no longer make sense after a correction.
+    discard: z.boolean().default(false),
+  })
+  .strict();
+export type FinalsResultInput = z.infer<typeof finalsResultSchema>;
+export const finalsMapSchema = z.object({ map: objectId.nullable() }).strict();
 
 export const videoSchema = z.object({
   id: z.string().regex(/^[\w-]{11}$/),

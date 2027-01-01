@@ -32,6 +32,7 @@ export const seasonSchema = new Schema(
         new Schema(
           {
             place: number,
+            playerId: Schema.Types.ObjectId,
             nick: label,
             race,
             rank: label,
@@ -198,6 +199,23 @@ matchSchema.index({ seasonId: 1, number: 1 }, { unique: true });
 matchSchema.pre('validate', async function () {
   if (this.isNew && !this.rules?.version) this.set('rules', matchRules(await readSettings()));
 });
+
+const finalsGame = new Schema({
+  a: number,
+  b: number,
+  winner: { type: String, enum: ['A', 'B', null], default: null },
+  map: { type: new Schema({ mapId: id, name: label }, { _id: false }), default: undefined },
+});
+// Results of the finals live apart from league matches, so they never reach ratings or statistics.
+export const tournamentSchema = new Schema(
+  {
+    seasonId: { ...id, unique: true },
+    teams: [new Schema({ name: label, players: [Schema.Types.ObjectId] }, { _id: false })],
+    rounds: [new Schema({ teams: [Number], slots: number, matches: [finalsGame] }, { _id: false })],
+    final: [finalsGame],
+  },
+  options,
+);
 
 export const changeSchema = new Schema(
   {

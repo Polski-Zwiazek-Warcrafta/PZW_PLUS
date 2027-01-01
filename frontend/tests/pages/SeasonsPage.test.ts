@@ -1,11 +1,16 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
+import CloseSeasonDialog from '../../src/components/shared/CloseSeasonDialog.vue';
 import SeasonsPage from '../../src/pages/SeasonsPage.vue';
 const auth = vi.hoisted(() => ({
   seasonPanel: vi.fn(),
   startSeason: vi.fn(),
   changeSeason: vi.fn(),
 }));
+
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock('vue-router', () => ({ useRouter: () => router }));
 
 vi.mock('../../src/stores/auth', () => ({ useAuth: () => auth }));
 
@@ -77,6 +82,7 @@ it.each([
       await page.get('dialog form').trigger('submit');
       await flushPromises();
       expect(auth.changeSeason).toHaveBeenCalledWith('1', { action: 'finals' });
+      expect(router.push).toHaveBeenCalledWith('/finaly');
     } else {
       expect(page.get('.current [role=alert]').text()).toBe(
         `Nie można zakończyć fazy ligowej bez ${finalists} finalistów.`,
@@ -113,25 +119,25 @@ it.each([true, false])(
   },
 );
 
-it('it should require three distinct names before closing finals', async () => {
-  auth.seasonPanel.mockResolvedValue({
-    active: { ...active, phase: 'finals' },
-    players: 15,
-    closed: [],
-  });
-  const page = mount(SeasonsPage);
+it('it should close the finals from their result and refresh the archive', async () => {
+  const running = { ...active, phase: 'finals' };
+  const closed = [{ id: '1', name: 'Liga', result: { team: 'Blue', players: [], losses: 1 } }];
+  auth.seasonPanel
+    .mockResolvedValueOnce({ active: running, players: 15, closed: [] })
+    .mockResolvedValueOnce({ active: null, players: 0, closed });
+  const page = mount(SeasonsPage, { global: { stubs: { CloseSeasonDialog: true } } });
   await flushPromises();
-  await page.get('.current button').trigger('click');
-  const inputs = page.findAll('dialog input');
-  for (const [i, name] of ['Blue', 'A', 'B', 'B'].entries()) await inputs[i]!.setValue(name);
-  expect(page.get('dialog button[type=submit]').attributes('disabled')).toBeDefined();
-  await inputs[3]!.setValue('C');
-  await page.get('dialog form').trigger('submit');
+  const buttons = page.findAll('.season-actions button');
+  await buttons[1]!.trigger('click');
+  expect(router.push).toHaveBeenCalledWith('/finaly');
+  await buttons[0]!.trigger('click');
+  const dialog = page.getComponent(CloseSeasonDialog);
+  expect(dialog.props()).toEqual({ id: '1', name: 'Liga' });
+  dialog.vm.$emit('closed');
   await flushPromises();
-  expect(auth.changeSeason).toHaveBeenCalledWith('1', {
-    action: 'close',
-    result: { team: 'Blue', players: ['A', 'B', 'C'], losses: 0 },
-  });
+  expect(page.findComponent(CloseSeasonDialog).exists()).toBe(false);
+  expect(page.text()).toContain('Sezon zapisany w Historii');
+  expect(page.get('.archive').text()).toContain('Blue3 : 1');
   page.unmount();
 });
 

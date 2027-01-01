@@ -27,8 +27,10 @@ import {
 const reasons = new Set([
   'active_lobbies',
   'editing',
+  'final_order',
   'full',
   'incomplete',
+  'later_results',
   'listening',
   'missing_account',
   'missing_lobby',
@@ -36,14 +38,17 @@ const reasons = new Set([
   'missing_match',
   'missing_player',
   'missing_signup',
+  'no_finals',
   'no_league_season',
   'no_maps',
   'no_round',
+  'no_teams',
   'not_queued',
   'paused',
   'stale_lobby',
   'stale_match',
   'taken',
+  'unfinished_finals',
 ]);
 
 async function authRequest(path: string, credentials?: Credentials) {

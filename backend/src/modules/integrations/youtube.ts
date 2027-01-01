@@ -1,5 +1,6 @@
 import type { ChatStatus } from '@pzw/shared';
 import { announce } from '../../live.js';
+import { logError } from '../../log.js';
 import { readCommand, type ChatCommand } from './command.js';
 
 const address = 'https://youtube.googleapis.com/youtube/v3/';
@@ -41,7 +42,7 @@ class Refused extends Error {
     readonly status: number,
     readonly reasons: string[],
   ) {
-    super('YouTube: HTTP ' + status);
+    super(['YouTube: HTTP ' + status, ...reasons].join(' '));
   }
 
   has(...reasons: string[]) {
@@ -173,7 +174,7 @@ export function createYoutubeChat(load: typeof fetch = (...args) => fetch(...arg
       } catch (error) {
         if (error instanceof Outdated) throw error;
         // The same page is read again, so the command is not lost.
-        console.warn('YouTube: nie udało się zapisać zgłoszenia');
+        void logError('youtube', error);
         return readEvery;
       }
       seen.add(id);
@@ -269,6 +270,7 @@ export function createYoutubeChat(load: typeof fetch = (...args) => fetch(...arg
       delay = await work();
     } catch (error) {
       delay = recover(error);
+      if (!(error instanceof Outdated)) void logError('youtube', error);
     }
     running = false;
     if (status !== before) announce('lobby');

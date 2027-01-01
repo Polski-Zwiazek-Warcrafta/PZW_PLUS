@@ -4,7 +4,11 @@ import { createChat, parseCommand, parseLine } from '../../../src/modules/integr
 
 const announce = vi.hoisted(() => vi.fn());
 
+const logError = vi.hoisted(() => vi.fn());
+
 vi.mock('../../../src/live.js', () => ({ announce }));
+
+vi.mock('../../../src/log.js', () => ({ logError }));
 
 const line =
   '@display-name=Kobold91;id=m1;user-id=77 :kobold91!kobold91@kobold91.tmi.twitch.tv PRIVMSG #pzw :!join';
@@ -123,8 +127,6 @@ it('it should pass each command once and answer pings', () => {
 });
 
 it('it should accept the same message again after a failed write', async () => {
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
-
   const handler = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
   chat.onCommand(handler);
   join();
@@ -132,6 +134,7 @@ it('it should accept the same message again after a failed write', async () => {
   await vi.advanceTimersByTimeAsync(0);
   sockets[0]!.emit('message', line);
   expect(handler).toHaveBeenCalledTimes(2);
+  expect(logError).toHaveBeenCalledWith('twitch', new Error('offline'));
 });
 
 it('it should reconnect with growing delays and ignore the previous connection', () => {

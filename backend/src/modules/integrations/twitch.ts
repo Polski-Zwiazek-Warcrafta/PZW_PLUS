@@ -1,5 +1,6 @@
 import type { ChatStatus } from '@pzw/shared';
 import { announce } from '../../live.js';
+import { logError } from '../../log.js';
 import { readCommand, type ChatCommand } from './command.js';
 
 const address = 'wss://irc-ws.chat.twitch.tv:443';
@@ -99,10 +100,10 @@ export function createChat(open: (url: string) => Socket = (url) => new WebSocke
     seen.add(id);
     if (seen.size > 500) seen.delete(seen.values().next().value!);
 
-    handler(rest).catch(() => {
+    handler(rest).catch((error) => {
       // Let the same person try again after a failed write.
       seen.delete(id);
-      console.warn('Twitch: nie udało się zapisać zgłoszenia');
+      void logError('twitch', error);
     });
   }
 

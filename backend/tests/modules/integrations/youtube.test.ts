@@ -4,7 +4,11 @@ import { createYoutubeChat, parseMessage } from '../../../src/modules/integratio
 
 const announce = vi.hoisted(() => vi.fn());
 
+const logError = vi.hoisted(() => vi.fn());
+
 vi.mock('../../../src/live.js', () => ({ announce }));
+
+vi.mock('../../../src/log.js', () => ({ logError }));
 
 const channelId = 'UC' + 'a'.repeat(22);
 const opened = new Date('2027-01-01T20:00:00Z');
@@ -167,12 +171,10 @@ it('it should respect a longer interval requested by YouTube', async () => {
 });
 
 it('it should read a page again after a failed write', async () => {
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
-
   const save = vi
     .fn()
     .mockResolvedValueOnce(1)
-    .mockRejectedValueOnce(new Error())
+    .mockRejectedValueOnce(new Error('full'))
     .mockResolvedValue(1);
   chat.onCommand(save);
   replies.messages = messages(message('1'), message('2'));
@@ -182,6 +184,7 @@ it('it should read a page again after a failed write', async () => {
   expect(save.mock.calls.map(([row]) => row.userId)).toEqual(['UC-1', 'UC-2', 'UC-2']);
 
   expect(calls('messages')[1]!.searchParams.get('pageToken')).toBeNull();
+  expect(logError).toHaveBeenCalledWith('youtube', new Error('full'));
 });
 
 it('it should wait for the stream and notice its end', async () => {

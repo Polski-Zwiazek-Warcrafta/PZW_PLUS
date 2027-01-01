@@ -1,16 +1,11 @@
 import type { ChatStatus } from '@pzw/shared';
+import { readCommand, type ChatCommand } from './command.js';
 
 const address = 'wss://irc-ws.chat.twitch.tv:443';
 const joinTimeout = 10_000;
 const idleTimeout = 6 * 60_000;
 const longestDelay = 30_000;
 
-export type ChatCommand = {
-  command: 'join' | 'leave';
-  userId: string;
-  login: string;
-  name: string;
-};
 type Socket = Pick<WebSocket, 'send' | 'close' | 'addEventListener'>;
 
 /** Reads one IRC line, e.g. `@user-id=7 :kobold!kobold@host PRIVMSG #pzw :!join`. */
@@ -31,18 +26,16 @@ export function parseLine(line: string) {
   return { tags, login: prefix.split('!')[0]!, command, text };
 }
 
-/** Recognises only a message that consists of the command itself. */
 export function parseCommand(line: string): (ChatCommand & { id: string }) | null {
   const message = parseLine(line);
   if (message?.command !== 'PRIVMSG') return null;
-  // Some chat clients add an invisible character to let people repeat the same message.
-  const text = message.text.replace(/[\u{E0000}\u200B\u034F]/gu, '').trim();
-  const command = /^!(join|leave)$/i.exec(text)?.[1]?.toLowerCase();
+  const command = readCommand(message.text);
   const userId = message.tags['user-id'];
   if (!command || !userId || !message.login) return null;
   return {
     id: message.tags.id ?? '',
-    command: command as ChatCommand['command'],
+    platform: 'twitch',
+    command,
     userId,
     login: message.login,
     name: message.tags['display-name']?.trim() || message.login,

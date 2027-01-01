@@ -4,7 +4,7 @@ export const integrationSchema = new Schema(
     ownerId: { type: Schema.Types.ObjectId, required: true, immutable: true },
     platform: { type: String, enum: ['twitch', 'youtube'], required: true, immutable: true },
     channelId: { type: String, required: true },
-    // Reading a public Twitch chat needs no credentials. Reserved for providers which require them.
+    // Reading public chats needs no credentials of the streamer. Reserved for providers which require them.
     credentialRef: { type: String, select: false },
   },
   { timestamps: true, strict: 'throw' },

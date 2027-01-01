@@ -26,6 +26,8 @@ export function getConfig(env: NodeJS.ProcessEnv) {
       autoIndex: false,
       serverSelectionTimeoutMS: 5000,
     },
+    // Optional. Without it only the YouTube chat stays off.
+    youtubeKey: env.YOUTUBE_API_KEY?.trim() ?? '',
     admin: { login: required('ADMIN_LOGIN'), password: required('ADMIN_PASS') },
   };
 }

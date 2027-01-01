@@ -77,6 +77,7 @@ export const lobby: AdminLobby = {
   lobbies: [],
   editor: null,
   chat: 'connected',
+  youtube: 'off',
 };
 
 export const player: AdminPlayer = {

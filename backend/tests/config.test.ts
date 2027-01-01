@@ -18,6 +18,8 @@ it('it should validate configuration and keep credentials out of the URI', () =>
 
   expect(() => getConfig({ ...env, DB_PASS: 'demo', ADMIN_LOGIN: '' })).toThrow('ADMIN_LOGIN');
 
+  expect(config.youtubeKey).toBe('');
+  expect(getConfig({ ...env, DB_PASS: 'x', YOUTUBE_API_KEY: ' k ' }).youtubeKey).toBe('k');
   expect(config.uri).toBe('mongodb://localhost:27017');
   expect(config.options.authSource).toBe('pzw');
   expect(config.options.pass).toBe('x@#/?');

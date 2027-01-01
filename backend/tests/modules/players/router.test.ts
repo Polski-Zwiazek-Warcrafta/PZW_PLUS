@@ -62,7 +62,13 @@ it('it should detach a wrongly linked account and treat its next join as new', a
 
   const season = await createSeason();
   await Round.create({ seasonId: season._id, sequence: 1 });
-  await handleCommand({ command: 'join', userId: '7', login: 'wrong', name: 'Wrong' });
+  await handleCommand({
+    platform: 'twitch',
+    command: 'join',
+    userId: '7',
+    login: 'wrong',
+    name: 'Wrong',
+  });
   expect(await Signup.findOne({ externalId: '7' })).toMatchObject({ nick: 'Wrong' });
   expect((await Signup.findOne({ externalId: '7' }))?.playerId).toBeUndefined();
 });

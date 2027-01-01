@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import {
-  createChat,
-  parseCommand,
-  parseLine,
-  type ChatCommand,
-} from '../../../src/modules/integrations/twitch.js';
+import type { ChatCommand } from '../../../src/modules/integrations/command.js';
+import { createChat, parseCommand, parseLine } from '../../../src/modules/integrations/twitch.js';
 
 const line =
   '@display-name=Kobold91;id=m1;user-id=77 :kobold91!kobold91@kobold91.tmi.twitch.tv PRIVMSG #pzw :!join';
@@ -117,7 +113,7 @@ it('it should pass each command once and answer pings', () => {
   join();
   sockets[0]!.emit('message', line + '\r\n' + line + '\r\nPING :tmi.twitch.tv\r\n');
   expect(commands).toEqual([
-    { command: 'join', userId: '77', login: 'kobold91', name: 'Kobold91' },
+    { platform: 'twitch', command: 'join', userId: '77', login: 'kobold91', name: 'Kobold91' },
   ]);
   expect(sockets[0]!.sent).toContain('PONG :tmi.twitch.tv');
 });

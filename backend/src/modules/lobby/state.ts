@@ -8,6 +8,7 @@ import {
   type Settings,
 } from '@pzw/shared';
 import { chat } from '../integrations/twitch.js';
+import { youtubeChat } from '../integrations/youtube.js';
 import { Account, Lobby, Reservation, Round, Signup } from '../league/models.js';
 import { balance, balanceTeams, seasonPoints, winChance } from '../ranking/engine.js';
 import { Enrollment, Player, Season } from '../seasons/router.js';
@@ -38,6 +39,13 @@ export async function currentRound() {
 export async function signupsOpen() {
   const { round } = await currentRound();
   return !!round && !round.closedAt;
+}
+
+/** Start of the open signups, or null while the chat may not add anyone. */
+export async function signupsSince() {
+  const { season, round } = await currentRound();
+  if (season?.phase !== 'league' || !round || round.closedAt) return null;
+  return round.get('createdAt') as Date;
 }
 
 function stats(row?: { wins: number; losses: number }) {
@@ -78,7 +86,7 @@ export async function readLobby(): Promise<AdminLobby> {
   const { season, round } = await currentRound();
   if (!season) {
     const empty = { season: null, round: null, signups: [], lobbies: [], editor: null };
-    return { ...empty, chat: chat.status() };
+    return { ...empty, chat: chat.status(), youtube: youtubeChat.status() };
   }
 
   const lobbies = await Lobby.find({ state: activeStates }).sort({ number: 1 });
@@ -161,6 +169,7 @@ export async function readLobby(): Promise<AdminLobby> {
     }),
     editor: edited ? describeEditor(edited) : null,
     chat: chat.status(),
+    youtube: youtubeChat.status(),
   });
 
   function describeEditor(lobby: LobbyDoc) {

@@ -217,7 +217,13 @@ it('it should link several chat accounts to one player and recognise all of them
   expect(await Player.findOne({})).toMatchObject(input);
 
   await change('/start');
-  await handleCommand({ command: 'join', userId: '2', login: 'second', name: 'Second' });
+  await handleCommand({
+    platform: 'twitch',
+    command: 'join',
+    userId: '2',
+    login: 'second',
+    name: 'Second',
+  });
   const { signups } = await change('/close');
   expect(signups).toEqual([expect.objectContaining({ nick: 'Kobold91', isNew: false })]);
 });

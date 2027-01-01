@@ -23,6 +23,7 @@ function lobby(open: boolean, sequence = 1) {
     lobbies: [],
     editor: null,
     chat: 'connected',
+    youtube: 'off',
   };
 }
 

@@ -250,7 +250,16 @@ const editorSchema = z.object({
   balance: balanceSchema.nullable(),
 });
 export type SquadEditor = z.infer<typeof editorSchema>;
-export const chatStatusSchema = z.enum(['off', 'connecting', 'connected', 'missing']);
+// The last three belong to YouTube: no live stream, no working API key, used up daily limit.
+export const chatStatusSchema = z.enum([
+  'off',
+  'connecting',
+  'connected',
+  'missing',
+  'waiting',
+  'key',
+  'quota',
+]);
 export type ChatStatus = z.infer<typeof chatStatusSchema>;
 
 export const publicLobbySchema = z.object({
@@ -271,6 +280,7 @@ export const adminLobbySchema = publicLobbySchema.extend({
   lobbies: z.array(adminLobbyCardSchema),
   editor: editorSchema.nullable(),
   chat: chatStatusSchema,
+  youtube: chatStatusSchema,
 });
 export type AdminLobby = z.infer<typeof adminLobbySchema>;
 export const selectionSchema = z.object({ playerId: objectId, selected: z.boolean() }).strict();
@@ -316,6 +326,7 @@ export const adminTiersSchema = publicTiersSchema.extend({
 export type AdminTiers = z.infer<typeof adminTiersSchema>;
 
 const accountPlatformSchema = z.enum(['twitch', 'youtube']);
+export type ChatPlatform = z.infer<typeof accountPlatformSchema>;
 export const channelSchema = z.object({
   platform: accountPlatformSchema,
   channel: z.string(),
@@ -335,6 +346,22 @@ export const channelInputSchema = z
   })
   .strict();
 export type ChannelInput = z.infer<typeof channelInputSchema>;
+// Accepts a handle, a channel id or a pasted channel address. Only the id is case sensitive.
+export const youtubeInputSchema = z
+  .object({
+    channel: z
+      .string()
+      .trim()
+      .transform((value) =>
+        value.replace(/^(https?:\/\/)?(www\.|m\.)?youtube\.com\/(channel\/)?/i, ''),
+      )
+      .transform((value) => value.replace(/[/?#].*$/, ''))
+      .transform((value) =>
+        /^UC[\w-]{22}$/.test(value) ? value : '@' + value.replace(/^@/, '').toLowerCase(),
+      )
+      .pipe(z.string().regex(/^(UC[\w-]{22}|@[\p{L}\p{N}_.·-]{3,30})$/u)),
+  })
+  .strict();
 
 export const adminPlayerSchema = playerInputSchema.extend({
   id: objectId,

@@ -12,8 +12,12 @@ beforeEach(async () => {
   await createSeason();
 });
 
-function say(command: 'join' | 'leave', person = kobold) {
-  return handleCommand({ command, ...person });
+function say(
+  command: 'join' | 'leave',
+  person = kobold,
+  platform: 'twitch' | 'youtube' = 'twitch',
+) {
+  return handleCommand({ platform, command, ...person });
 }
 
 async function list() {
@@ -87,5 +91,29 @@ it('it should ignore a join of a player who is already on the list', async () =>
   const round = await Round.findOne({});
   await signUp(round!._id, [player!]);
   await expect(say('join')).resolves.toBeUndefined();
+  expect(await list()).toHaveLength(1);
+});
+
+it('it should keep both platforms in one queue and never mix their accounts', async () => {
+  const [player] = await createPlayers(1, { nick: 'Kobold' });
+  await Account.create({
+    playerId: player!._id,
+    platform: 'youtube',
+    externalId: '77',
+    handle: 'old',
+    url: 'x',
+  });
+  await change('/start');
+  await say('join');
+  await say('join', kobold, 'youtube');
+
+  const rows = (await admin('/lobby')).body.signups;
+  expect(rows).toEqual([
+    expect.objectContaining({ platform: 'twitch', nick: 'Kobold91', isNew: true }),
+    expect.objectContaining({ platform: 'youtube', nick: 'Kobold', isNew: false }),
+  ]);
+  expect((await Account.findOne({}))?.url).toBe('https://www.youtube.com/channel/77');
+
+  await say('leave', kobold, 'youtube');
   expect(await list()).toHaveLength(1);
 });

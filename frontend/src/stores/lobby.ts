@@ -63,6 +63,7 @@ export const useLobby = defineStore('lobby', () => {
       signups: data.signups.map((row) => ({ ...row, link: null, player: null })),
       editor: null,
       chat: 'off',
+      youtube: 'off',
     };
   }
 

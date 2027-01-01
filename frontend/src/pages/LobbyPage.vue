@@ -43,15 +43,27 @@ const finished = computed(() => {
   const card = lobbies.value.find((row) => row.id === target.value?.id);
   return card && 'points' in card ? card : undefined;
 });
-const channel = computed(
-  () =>
-    ({
-      off: 'Twitch niepołączony',
-      connecting: 'Łączenie z Twitch',
-      connected: 'Twitch',
-      missing: 'Nie znaleziono kanału Twitch',
-    })[view.value?.chat ?? 'off'],
-);
+// Only the connected sources are listed, with a reason when one of them does not work.
+const sources = computed(() => {
+  const rows = [
+    { name: 'Twitch', status: view.value?.chat ?? 'off' },
+    { name: 'YouTube', status: view.value?.youtube ?? 'off' },
+  ].filter((row) => row.status !== 'off');
+  if (!rows.length) return [{ label: 'Brak połączonego czatu', offline: true }];
+  const problems = {
+    off: '',
+    connected: '',
+    connecting: 'łączenie',
+    missing: 'nie znaleziono kanału',
+    waiting: 'brak transmisji',
+    key: 'brak klucza API',
+    quota: 'limit wyczerpany',
+  };
+  return rows.map(({ name, status }) => ({
+    label: name + (problems[status] && ': ' + problems[status]),
+    offline: status !== 'connected',
+  }));
+});
 
 onMounted(() => lobby.connect());
 
@@ -174,8 +186,13 @@ function save(player: PlayerInput) {
       />
       <div v-if="open" class="bar">
         <div class="status">
-          <small :class="{ offline: view.chat !== 'connected' }"
-            >Nasłuchiwanie włączone　/　{{ channel }}</small
+          <small
+            >Nasłuchiwanie włączone<span
+              v-for="source in sources"
+              :key="source.label"
+              :class="{ offline: source.offline }"
+              >　/　{{ source.label }}</span
+            ></small
           >
           <strong>{{ plural(signups.length, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń') }}</strong>
           <p>
@@ -295,7 +312,7 @@ function save(player: PlayerInput) {
           <p>
             {{
               open
-                ? 'Napisz !join na czacie Twitch, żeby dołączyć.'
+                ? 'Napisz !join na czacie transmisji, żeby dołączyć.'
                 : 'Składy pojawią się tutaj po ich zatwierdzeniu.'
             }}
           </p>

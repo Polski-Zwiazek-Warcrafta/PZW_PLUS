@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { resumeChat } from '../../../src/modules/integrations/router.js';
 import { Integration } from '../../../src/modules/integrations/schema.js';
 import { chat } from '../../../src/modules/integrations/twitch.js';
+import { youtubeChat } from '../../../src/modules/integrations/youtube.js';
 import { useApi } from '../../support/api.js';
 import { clearMemory } from '../../support/memory.js';
 
@@ -17,6 +18,12 @@ beforeEach(() => {
   vi.spyOn(chat, 'disconnect').mockImplementation(() => {});
 
   vi.spyOn(chat, 'status').mockReturnValue('connected');
+
+  vi.spyOn(youtubeChat, 'connect').mockImplementation(() => {});
+
+  vi.spyOn(youtubeChat, 'disconnect').mockImplementation(() => {});
+
+  vi.spyOn(youtubeChat, 'check').mockResolvedValue();
 });
 
 afterEach(() => {
@@ -68,4 +75,28 @@ it('it should hide other owners, credentials and the whole list from guests', as
 it('it should report an unavailable database', async () => {
   connection.ready = false;
   expect((await admin('/integrations')).status).toBe(503);
+});
+
+it('it should keep a YouTube channel next to Twitch and resume both', async () => {
+  vi.spyOn(youtubeChat, 'status').mockReturnValue('waiting');
+  await admin('/integrations/twitch', 'PUT', { channel: 'krolu' });
+  const body = { channel: 'https://www.youtube.com/@KroLuYT/streams' };
+  const result = await admin('/integrations/youtube', 'PUT', body);
+  expect(result.body).toContainEqual({
+    platform: 'youtube',
+    channel: '@kroluyt',
+    status: 'waiting',
+  });
+  expect(result.body).toHaveLength(2);
+  await resumeChat(owner);
+  expect(chat.connect).toHaveBeenLastCalledWith('krolu');
+  expect(youtubeChat.connect).toHaveBeenCalledTimes(2);
+  await admin('/integrations');
+  expect(youtubeChat.check).toHaveBeenCalledOnce();
+
+  expect((await admin('/integrations/youtube', 'DELETE')).body).toHaveLength(1);
+  expect(youtubeChat.disconnect).toHaveBeenCalledOnce();
+  expect(chat.disconnect).not.toHaveBeenCalled();
+  expect((await admin('/integrations/youtube', 'PUT', { channel: 'a b' })).status).toBe(400);
+  expect((await admin('/integrations/other', 'PUT', { channel: 'krolu' })).status).toBe(404);
 });

@@ -6,10 +6,16 @@ const chat = vi.hoisted(() => ({
   onCommand: vi.fn(),
   disconnect: vi.fn(),
 }));
+const youtube = vi.hoisted(() => ({
+  setup: vi.fn(),
+  onCommand: vi.fn(),
+  disconnect: vi.fn(),
+  since: vi.fn(),
+}));
 const db = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }));
 
 vi.mock('../src/config.js', () => ({
-  loadConfig: () => ({ port: 3000, uri: 'mongodb://localhost/test', options: {} }),
+  loadConfig: () => ({ port: 3000, uri: 'mongodb://localhost/test', options: {}, youtubeKey: 'k' }),
 }));
 
 vi.mock('../src/app.js', () => ({ createApp: () => server }));
@@ -19,6 +25,10 @@ vi.mock('../src/modules/auth/router.js', () => ({ ownerId: 'owner' }));
 vi.mock('../src/modules/integrations/router.js', () => ({ resumeChat: chat.resume }));
 
 vi.mock('../src/modules/integrations/twitch.js', () => ({ chat }));
+
+vi.mock('../src/modules/integrations/youtube.js', () => ({ youtubeChat: youtube }));
+
+vi.mock('../src/modules/lobby/state.js', () => ({ signupsSince: youtube.since }));
 
 vi.mock('../src/modules/lobby/chat.js', () => ({ handleCommand: chat.handle }));
 
@@ -40,6 +50,8 @@ it('it should start the local API, join the saved chat and cancel pending databa
     await vi.advanceTimersByTimeAsync(30000);
     expect(db.connect).toHaveBeenCalledTimes(2);
     expect(chat.onCommand).toHaveBeenCalledWith(chat.handle);
+    expect(youtube.onCommand).toHaveBeenCalledWith(chat.handle);
+    expect(youtube.setup).toHaveBeenCalledWith({ key: 'k', openedSince: youtube.since });
     expect(chat.resume).not.toHaveBeenCalled();
     db.connect.mockResolvedValue(undefined);
     await vi.advanceTimersByTimeAsync(30000);
@@ -53,6 +65,7 @@ it('it should start the local API, join the saved chat and cancel pending databa
     expect(db.disconnect).toHaveBeenCalledOnce();
     expect(server.close).toHaveBeenCalledOnce();
     expect(chat.disconnect).toHaveBeenCalledOnce();
+    expect(youtube.disconnect).toHaveBeenCalledOnce();
   } finally {
     for (const [event, listener] of signals.mock.calls) {
       if (event === 'SIGINT' || event === 'SIGTERM') process.off(event, listener);

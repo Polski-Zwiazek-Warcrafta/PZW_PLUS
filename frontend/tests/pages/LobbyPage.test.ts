@@ -185,7 +185,7 @@ it('it should give players a read-only lobby', async () => {
   const page = await render();
   expect(page.get('header').text()).toContain('Sezon 01');
   expect(page.get('header').text()).toContain('Zapisy otwarte　/　1 zgłoszenie');
-  expect(page.text()).toContain('Napisz !join na czacie Twitch');
+  expect(page.text()).toContain('Napisz !join na czacie transmisji');
   expect(page.findAll('button')).toHaveLength(0);
   page.unmount();
 });
@@ -212,7 +212,7 @@ function called(path: string, method: string, body?: object) {
 it('it should warn about a missing chat connection while listening', async () => {
   state = { ...state, round: { sequence: 1, open: true, map: null }, chat: 'missing' };
   const page = await render();
-  expect(page.get('.offline').text()).toContain('Nie znaleziono kanału Twitch');
+  expect(page.get('.offline').text()).toContain('Twitch: nie znaleziono kanału');
   page.unmount();
 });
 
@@ -366,3 +366,21 @@ it('it should link a signup to an existing player and return to the form on dema
   expect(page.find('dialog').exists()).toBe(false);
   page.unmount();
 });
+
+it.each([
+  ['connected', 'connected', 'Twitch　/　YouTube', 0],
+  ['connected', 'waiting', 'Twitch　/　YouTube: brak transmisji', 1],
+  ['off', 'connected', '/　YouTube', 0],
+  ['off', 'off', 'Brak połączonego czatu', 1],
+] as const)(
+  'it should list the chats while listening: %s and %s',
+  async (chat, youtube, copy, offline) => {
+    state = { ...state, round: { sequence: 1, open: true, map: null }, chat, youtube };
+    const page = await render();
+    const text = page.get('.status small').text();
+    expect(text).toContain(copy);
+    expect(text.includes('Twitch')).toBe(chat === 'connected');
+    expect(page.findAll('.status .offline')).toHaveLength(offline);
+    page.unmount();
+  },
+);

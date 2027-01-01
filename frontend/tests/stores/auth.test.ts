@@ -140,8 +140,8 @@ it('it should send league requests to their addresses', async () => {
   vi.stubGlobal('fetch', request);
   const input = { nick: 'A', race: 'Orki' as const, mmr: 1000, deviation: 100 };
   await auth.integrations();
-  await auth.connectChannel('krolu');
-  await auth.disconnectChannel();
+  await auth.connectChannel('twitch', 'krolu');
+  await auth.disconnectChannel('youtube');
   await auth.matches();
   await auth.setWinner('1', 'B');
   await auth.setWinner('1', null);
@@ -155,7 +155,7 @@ it('it should send league requests to their addresses', async () => {
   expect(calls.map(([path, options]) => options.method + ' ' + path.slice(11))).toEqual([
     'GET integrations',
     'PUT integrations/twitch',
-    'DELETE integrations/twitch',
+    'DELETE integrations/youtube',
     'GET matches',
     'PUT matches/1/winner',
     'DELETE matches/1/winner',

@@ -21,6 +21,7 @@ import {
   type Session,
   type Settings,
   type Side,
+  type ChatPlatform,
 } from '@pzw/shared';
 
 // Refusals the screens explain. Any other conflict means that the data changed in the meantime.
@@ -201,10 +202,10 @@ export const useAuth = defineStore('auth', () => {
     seasonPanel,
     startSeason,
     integrations: () => adminRequest('integrations', channelSchema.array()),
-    connectChannel: (channel: string) =>
-      adminRequest('integrations/twitch', channelSchema.array(), { channel }, 'PUT'),
-    disconnectChannel: () =>
-      adminRequest('integrations/twitch', channelSchema.array(), undefined, 'DELETE'),
+    connectChannel: (platform: ChatPlatform, channel: string) =>
+      adminRequest('integrations/' + platform, channelSchema.array(), { channel }, 'PUT'),
+    disconnectChannel: (platform: ChatPlatform) =>
+      adminRequest('integrations/' + platform, channelSchema.array(), undefined, 'DELETE'),
     ranking: () => adminRequest('ranking', adminRankingSchema),
     matches: () => adminRequest('matches', matchListSchema),
     setWinner,

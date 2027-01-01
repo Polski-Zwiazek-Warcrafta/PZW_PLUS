@@ -5,7 +5,7 @@ import SignupControl from '../../../src/components/shared/SignupControl.vue';
 it('it should switch its copy with the listening state and emit toggle', async () => {
   const control = mount(SignupControl, { props: { open: false } });
   expect(control.get('button').text()).toBe('Start zapisów');
-  expect(control.get('small').text()).toBe('Lobby　/　Twitch');
+  expect(control.get('small').text()).toBe('Lobby　/　Czat');
   await control.get('button').trigger('click');
   expect(control.emitted('toggle')).toHaveLength(1);
   await control.setProps({ open: true });

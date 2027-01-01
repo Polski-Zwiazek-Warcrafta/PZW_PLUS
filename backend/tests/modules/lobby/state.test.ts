@@ -5,6 +5,7 @@ import {
   readLobby,
   readQueuePlayers,
   signupsOpen,
+  signupsSince,
 } from '../../../src/modules/lobby/state.js';
 import { Enrollment } from '../../../src/modules/seasons/router.js';
 import { createPlayers, createSeason, signUp } from '../../support/api.js';
@@ -12,7 +13,7 @@ import { clearMemory, useMemory } from '../../support/memory.js';
 
 useMemory();
 let season: Awaited<ReturnType<typeof createSeason>>;
-const empty = { round: null, signups: [], lobbies: [], editor: null, chat: 'off' };
+const empty = { round: null, signups: [], lobbies: [], editor: null, chat: 'off', youtube: 'off' };
 
 beforeEach(async () => {
   clearMemory();
@@ -90,4 +91,13 @@ it('it should list queue candidates alphabetically and mark queued players', asy
     { id: a!.id, nick: 'Łukasz', platform: 'twitch', queued: false, games: 0, winRatio: null },
     { id: b!.id, nick: 'Żubr', platform: 'manual', queued: true, games: 0, winRatio: null },
   ]);
+});
+
+it('it should tell when the open league signups started', async () => {
+  expect(await signupsSince()).toBeNull();
+  const round = await Round.create({ seasonId: season._id, sequence: 1 });
+  expect(await signupsSince()).toEqual(round.get('createdAt'));
+  round.closedAt = new Date();
+  await round.save();
+  expect(await signupsSince()).toBeNull();
 });

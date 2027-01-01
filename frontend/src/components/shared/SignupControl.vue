@@ -4,7 +4,7 @@ defineEmits<{ toggle: [] }>();
 </script>
 <template>
   <div class="control" :class="{ open }">
-    <small>Lobby　/　{{ open ? 'Nasłuchiwanie !join' : 'Twitch' }}</small>
+    <small>Lobby　/　{{ open ? 'Nasłuchiwanie !join' : 'Czat' }}</small>
     <button type="button" :disabled="busy || disabled" :aria-busy="busy" @click="$emit('toggle')">
       {{ open ? 'Zakończ zapisy' : 'Start zapisów' }}
     </button>

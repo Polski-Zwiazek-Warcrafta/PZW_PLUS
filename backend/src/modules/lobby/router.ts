@@ -12,6 +12,7 @@ import {
 import { commit, drop, put, type Write } from '../../db/journal.js';
 import { Refusal, requireId, requireReady, respond } from '../../middleware/change.js';
 import { Account, Reservation, Round, Signup } from '../league/models.js';
+import { youtubeChat } from '../integrations/youtube.js';
 import { recordResult } from '../matches/state.js';
 import { editPlayer } from '../players/state.js';
 import { Player } from '../seasons/router.js';
@@ -155,6 +156,7 @@ export function lobbyRouter(ready: () => boolean) {
         if (round && !round.closedAt) throw new Refusal(409, 'listening');
         await refuseWhileEditing();
         await Round.create({ seasonId: season._id, sequence: (round?.sequence ?? 0) + 1 });
+        youtubeChat.wake();
       },
       readLobby,
     ),

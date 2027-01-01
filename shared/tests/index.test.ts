@@ -23,6 +23,7 @@ import {
   statsSchema,
   statsScopeSchema,
   videoSchema,
+  youtubeInputSchema,
 } from '../src/index.js';
 
 it('it should reject unknown races and invalid API responses', () => {
@@ -304,3 +305,20 @@ it('it should strip hidden values from statistics and limit the scope', () => {
   expect(statsScopeSchema.safeParse('season').success).toBe(true);
   expect(statsScopeSchema.safeParse('x').success).toBe(false);
 });
+
+it.each([
+  ['@KroLuYT', '@kroluyt'],
+  ['KroLuYT', '@kroluyt'],
+  ['https://www.youtube.com/@KroLuYT/live?x=1', '@kroluyt'],
+  ['youtube.com/channel/UCOQpO_rBsXTcjgBQCQGfyrg', 'UCOQpO_rBsXTcjgBQCQGfyrg'],
+  ['@Żółw.1', '@żółw.1'],
+])('it should read the YouTube channel %s', (channel, expected) => {
+  expect(youtubeInputSchema.parse({ channel }).channel).toBe(expected);
+});
+
+it.each(['', '@ab', 'two words', 'https://www.twitch.tv/krolu', '@' + 'a'.repeat(31)])(
+  'it should reject the YouTube channel %j',
+  (channel) => {
+    expect(youtubeInputSchema.safeParse({ channel }).success).toBe(false);
+  },
+);

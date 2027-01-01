@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import type { Channel } from '@pzw/shared';
+import type { Channel, ChatPlatform } from '@pzw/shared';
 import { seasonName } from '../api/client';
 import { useAuth } from '../stores/auth';
+import { platforms } from '../text';
 import BaseButton from '../components/base/BaseButton.vue';
 import ChannelDialog from '../components/shared/ChannelDialog.vue';
 import ConfirmDialog from '../components/shared/ConfirmDialog.vue';
@@ -15,14 +16,36 @@ const failed = ref(false);
 const busy = ref(false);
 const error = ref('');
 const mode = ref<'channel' | 'disconnect'>();
-const twitch = computed(() => channels.value?.find((row) => row.platform === 'twitch'));
+const platform = ref<ChatPlatform>('twitch');
 const labels = {
   off: 'Niepołączono',
   connecting: 'Łączenie…',
   connected: 'Połączono',
   missing: 'Nie znaleziono kanału',
+  waiting: 'Brak transmisji',
+  key: 'Brak klucza API',
+  quota: 'Limit wyczerpany',
 };
-const status = computed(() => twitch.value?.status ?? 'off');
+const hints: Partial<Record<Channel['status'], string>> = {
+  waiting: 'Czat połączy się sam, gdy ruszy publiczna transmisja.',
+  key: 'Wpisz poprawny YOUTUBE_API_KEY w pliku .env na serwerze i uruchom go ponownie.',
+  quota: 'Dzienny limit YouTube się skończył. Odnawia się około 9:00.',
+};
+const sources = computed(() =>
+  (['twitch', 'youtube'] as const).map((name) => {
+    const row = channels.value?.find((item) => item.platform === name);
+    const status = row?.status ?? 'off';
+    const working = name === 'twitch' ? 'Odbiera wiadomości' : 'Odbiera podczas zapisów';
+    return {
+      name,
+      status,
+      channel: row?.channel,
+      hint: hints[status],
+      reading: status === 'connected' ? working : 'Nie odbiera',
+    };
+  }),
+);
+const current = computed(() => sources.value.find((row) => row.name === platform.value)!);
 let timer: ReturnType<typeof setInterval>;
 let version = 0;
 
@@ -51,7 +74,8 @@ onMounted(async () => {
 
 onUnmounted(() => clearInterval(timer));
 
-function open(next: 'channel' | 'disconnect') {
+function open(name: ChatPlatform, next: 'channel' | 'disconnect') {
+  platform.value = name;
   error.value = '';
   mode.value = next;
 }
@@ -82,38 +106,36 @@ async function change(request: () => Promise<Channel[]>) {
   <template v-else>
     <p v-if="failed" role="alert">Brak połączenia. Stan czatu może być nieaktualny.</p>
     <div class="sources">
-      <section class="twitch">
+      <section v-for="source in sources" :key="source.name" :class="source.name">
         <header>
-          <h2>Twitch</h2>
-          <b :class="status" role="status">{{ labels[status] }}</b>
+          <h2>{{ platforms[source.name] }}</h2>
+          <b :class="source.status" role="status">{{ labels[source.status] }}</b>
         </header>
         <dl>
           <div>
             <dt>Kanał</dt>
-            <dd>{{ twitch?.channel ?? 'Brak kanału' }}</dd>
+            <dd>{{ source.channel ?? 'Brak kanału' }}</dd>
           </div>
           <div>
             <dt>Czat</dt>
-            <dd>{{ status === 'connected' ? 'Odbiera wiadomości' : 'Nie odbiera' }}</dd>
+            <dd>{{ source.reading }}</dd>
           </div>
           <div>
             <dt>Komenda</dt>
             <dd>!join / !leave</dd>
           </div>
         </dl>
+        <p v-if="source.hint" class="hint">{{ source.hint }}</p>
         <footer>
-          <BaseButton :tone="twitch ? 'secondary' : 'primary'" @click="open('channel')">{{
-            twitch ? 'Zmień kanał' : 'Połącz kanał'
-          }}</BaseButton>
-          <BaseButton v-if="twitch" tone="danger" @click="open('disconnect')">Rozłącz</BaseButton>
+          <BaseButton
+            :tone="source.channel ? 'secondary' : 'primary'"
+            @click="open(source.name, 'channel')"
+            >{{ source.channel ? 'Zmień kanał' : 'Połącz kanał' }}</BaseButton
+          >
+          <BaseButton v-if="source.channel" tone="danger" @click="open(source.name, 'disconnect')"
+            >Rozłącz</BaseButton
+          >
         </footer>
-      </section>
-      <section class="youtube">
-        <header>
-          <h2>YouTube</h2>
-          <b class="off">Wkrótce</b>
-        </header>
-        <p>Czat YouTube dołączy do tej samej kolejki w kolejnym etapie.</p>
       </section>
     </div>
     <section class="shared">
@@ -127,22 +149,26 @@ async function change(request: () => Promise<Channel[]>) {
   </template>
   <ChannelDialog
     v-if="mode === 'channel'"
-    :channel="twitch?.channel ?? ''"
+    :platform="platform"
+    :channel="current.channel ?? ''"
     :busy="busy"
     :error="error"
     @close="mode = undefined"
-    @save="(channel) => change(() => auth.connectChannel(channel))"
+    @save="(channel) => change(() => auth.connectChannel(platform, channel))"
   />
   <ConfirmDialog
     v-if="mode === 'disconnect'"
     class="panel-dialog"
-    title="Rozłączyć Twitch?"
+    :title="'Rozłączyć ' + platforms[platform] + '?'"
     action="Rozłącz"
     :busy="busy"
     @close="!busy && (mode = undefined)"
-    @confirm="change(auth.disconnectChannel)"
+    @confirm="change(() => auth.disconnectChannel(platform))"
   >
-    <p>Komendy !join i !leave przestaną działać. Zebrane zgłoszenia pozostaną bez zmian.</p>
+    <p>
+      Komendy !join i !leave przestaną działać na tym czacie. Zebrane zgłoszenia pozostaną bez
+      zmian.
+    </p>
     <p v-if="error" role="alert">{{ error }}</p>
   </ConfirmDialog>
 </template>
@@ -178,10 +204,10 @@ header b {
 header .connected {
   color: #63dab2;
 }
-header .connecting {
+header :is(.connecting, .waiting) {
   color: #f9cb65;
 }
-header .missing {
+header :is(.missing, .key, .quota) {
   color: #ff8186;
 }
 dl {
@@ -211,8 +237,11 @@ section footer button.btn {
   height: 46px;
   padding: 0 12px;
 }
-.youtube p {
-  margin-top: 36px;
+.hint {
+  margin-bottom: 24px;
+}
+section footer {
+  margin-top: auto;
 }
 .shared {
   display: flex;

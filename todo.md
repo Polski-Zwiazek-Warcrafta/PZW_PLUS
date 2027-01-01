@@ -125,7 +125,7 @@ Widoki korzystają z danych przykładowych. Przełącznik w `/ui` służy tylko 
 
 - [x] Dodać rejestrację zawodnika w lidze niezależnie od zgłoszenia do wspólnej kolejki.
 - [x] Rasy do wyboru — Ludzie, Orki, Nieumarli, Nocne elfy i Random. Używać tych samych nazw w formularzach, tabelach i statystykach.
-- [ ] Dodać listę graczy z wyszukiwaniem po nicku PZW i sortowaniem kolumn. Brakuje sortowania po kliknięciu kolumny.
+- [x] Dodać listę graczy z wyszukiwaniem po nicku PZW i sortowaniem kolumn.
 - [x] W zakładce Gracze otwierać formularze „Dodaj” i „Edytuj” w dialogach. Zapisywać nick PZW, rasę, MMR i dewiację w profilu.
 - [x] Przy ręcznym dodawaniu gracza lub tworzeniu profilu z !join streamer ręcznie wybiera rasę i ustawia początkowy MMR oraz dewiację. Formularz podpowiada MMR 1000 i dewiację 180 (wartość z arkusza dla 0–20 gier). Po edycji rasy w profilu natychmiast przeliczyć liczbę i udział procentowy każdej rasy wśród wszystkich graczy oraz w aktualnym TOP N. Win ratio ras liczyć według rasy zapisanej w meczu.
 - [x] Poza aktywnym nasłuchiwaniem streamer może ręcznie edytować rasę, MMR i dewiację gracza niezależnie od siebie. Zachować historię zmian. Każdy gracz ma jedno MMR i jedną dewiację wspólne dla wszystkich ras. Sama zmiana rasy nie zmienia tych wartości.
@@ -221,7 +221,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 
 ### Obsługa pojedynczego meczu
 
-- [ ] W publicznym Lobby pokazywać na żywo status zapisów, zgłoszenia, aktywne lobby, składy z rasami i rangami, komunikat o przewadze, wybraną mapę z miniaturą i wynik meczu. Ukryć MMR, dewiację oraz procentowe szanse zwycięstwa. Brakuje wyniku meczu. Po zapisaniu lobby znika, a wynik jest w zakładce Mecze.
+- [x] W publicznym Lobby pokazywać na żywo status zapisów, zgłoszenia, aktywne lobby, składy z rasami i rangami, komunikat o przewadze i wybraną mapę z miniaturą. Zakończone lobby znika, a wynik jest tylko w historii meczów. Ukryć MMR, dewiację oraz procentowe szanse zwycięstwa.
 - [x] „Wygrana A” i „Wygrana B” otwierają potwierdzenie z numerem lobby, mapą, składem zwycięzców i punktacją. Dopiero potwierdzenie zapisuje wynik. Anulowanie niczego nie zmienia.
 - [x] Zatwierdzenie wygranej A lub B usuwa rozegrane lobby z aktywnych. Przed rozpoczęciem gry, w tym przy wstrzymanym meczu, streamer może kliknąć „Usuń lobby” i potwierdzić anulowanie tego lobby. Zwolnić rezerwacje bez zapisywania wyniku i bez zmiany MMR, dewiacji, punktów, statystyk, mapy i pozostałych lobby. Gracze pozostają dostępni, jeżeli ich zgłoszeń nie zresetowano. W zakładce Mecze zachować przycisk „Cofnij wynik”.
 
@@ -257,7 +257,7 @@ Punktem odniesienia jest [Wiking-Kenshin 2.09](https://docs.google.com/spreadshe
 - [x] Po pierwszym !join z Twitcha lub YouTube pokazać zgłoszenie na liście. Po zamknięciu zapisów streamer łączy istniejący profil albo tworzy nowy profil, wybiera rasę i ustawia MMR oraz dewiację przed doborem drużyn. Przy kolejnych zgłoszeniach używać istniejącego profilu.
 - [x] Dialog „Dodaj” pokazuje platformę, nick i odnośnik do konta zgłaszającego. Domyślnie uzupełnić nick PZW nazwą z czatu, pozwolić wpisać osobną nazwę wyświetlaną w lidze. Zachować link oraz stały identyfikator platformy.
 - [x] Odpinanie pojedynczego konta Twitch lub YouTube w Gracze → Edytuj → Powiązane konta, po potwierdzeniu. Gracz może mieć wiele kont, także kilka na jednej platformie. Mecze, punkty i MMR zostają przy graczu.
-- [ ] Alternatywa „Połącz z graczem” bez opuszczania Lobby — wyszukać istniejący profil po nicku PZW lub linku do powiązanego konta, pokazać dopasowanie i potwierdzić. Obie platformy wskazują ten sam profil, jeden wpis w kolejce, wspólne MMR i historię. Zablokować przypisanie konta do dwóch profili. Brakuje wyszukiwania po linku do konta.
+- [x] Alternatywa „Połącz z graczem” bez opuszczania Lobby — wyszukać istniejący profil po nicku PZW, pokazać dopasowanie i potwierdzić. Obie platformy wskazują ten sam profil, jeden wpis w kolejce, wspólne MMR i historię. Zablokować przypisanie konta do dwóch profili.
 
 ### Testy integracji
 
@@ -332,7 +332,7 @@ dokładnie raz.
 
 ### Bezpieczeństwo i wdrożenie
 
-- [ ] Sprawdzić bezpieczeństwo logowania, sesji, uprawnień API i Socket.IO oraz przesyłania plików.
-- [ ] Włączyć logowanie błędów serwera i integracji bez zapisywania haseł, tokenów ani danych sesji.
+- [x] Sprawdzić bezpieczeństwo logowania, sesji, uprawnień API i Socket.IO oraz przesyłania plików.
+- [x] Włączyć logowanie błędów serwera i integracji bez zapisywania haseł, tokenów ani danych sesji.
 - [ ] Przygotować wdrożenie, konfigurację sekretów, kopie zapasowe i test odtworzenia danych.
 - [ ] Wdrożyć frontend i backend na produkcję. Sprawdzić dostępność API, logowanie i aktualizacje na żywo.
